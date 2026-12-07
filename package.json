@@ -1,0 +1,12 @@
+{
+  "name": "recon-photos",
+  "productName": "Recon Photos",
+  "version": "0.1.0-alpha.1",
+  "description": "One safe picture viewer that works on your own computer.",
+  "author": "Recon Towers Dev Department <author@neogentrics.com>",
+  "license": "SEE LICENSE IN LICENSE",
+  "private": true,
+  "repository": { "type": "git", "url": "https://github.com/neogentrics/ReconPhotos.git" },
+  "scripts": { "step-zero": "electron scripts/step-zero/probe.cjs" },
+  "devDependencies": { "electron": "^45.3.3" }
+}

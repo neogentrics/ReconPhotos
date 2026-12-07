@@ -77,8 +77,8 @@ Every format has sample files that must open and broken files that must fail cle
 
 ## Not verified yet
 
-- Whether Electron 45 (Chromium 156) has JPEG XL turned on. Chrome 155 reportedly ships it.
-- Whether Electron can decode HEIC pictures through WebCodecs on any of the three systems.
+- JPEG XL on macOS and Linux (it works on Windows, see [step zero](step-zero.md)).
+- A real HEIC file, and any HEVC decoding on macOS and Linux (one HEVC frame decodes on Windows).
 - Size and speed of the WebAssembly decoders, large RAW files above all.
 - How well HDR displays through Electron on each system.
 - The motion photo specification (not read yet).

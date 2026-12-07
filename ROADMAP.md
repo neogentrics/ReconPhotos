@@ -5,11 +5,11 @@ One safe picture viewer for Windows, macOS and Linux. This file is the master li
 Marks: `[ ]` planned, `[~]` being built, `[x]` done, `[?]` proposed and not yet agreed. Versions up to 2.0 follow [the owner's decisions](docs/decisions.md). The aim is one app for everything to do with pictures; 2.1 onward is a first list for the owner to keep, cut or reorder. No dates are promised.
 
 ## v0.1 | Step zero: prove it
-Status: planned
+Status: being built
 Goal: Measure before building. Nothing is released.
 
-- [ ] Test which formats the app's own engine (Chromium) opens on Windows, macOS and Linux, JPEG XL included
-- [ ] Test HEIC through the computer's own HEVC decoder on all three systems
+- [~] Test which formats the app's own engine (Chromium) opens on Windows, macOS and Linux, JPEG XL included (Windows done)
+- [~] Test HEIC through the computer's own HEVC decoder on all three systems (Windows: one HEVC frame decodes)
 - [ ] Build the add-on decoders to WebAssembly and measure size and speed
 - [ ] Prove the sandbox: a crashing or looping picture cannot take the app down or reach the network
 - [ ] Collect test pictures we are allowed to keep, including broken and hostile ones
@@ -19,6 +19,7 @@ Status: planned
 Goal: Open the everyday pictures, safely.
 
 - [ ] Open JPEG, PNG, animated PNG, GIF, WebP, AVIF, BMP, ICO, CUR and SVG
+- [ ] Open JPEG XL
 - [ ] Open by double-click, drag and drop, or the Open button
 - [ ] Next and previous picture in the same folder
 - [ ] Zoom, pan, fit to window, actual size, full screen
@@ -35,7 +36,6 @@ Goal: Open what other viewers don't.
 
 - [ ] HEIC and HEIF (iPhone and many Android phones)
 - [ ] If the computer has no HEIC decoder, say so and show how to add the system's own
-- [ ] JPEG XL
 - [ ] TIFF, including files with several pages
 - [ ] QOI, TGA and the PNM family
 - [ ] Correct colours from the picture's colour profile
@@ -191,7 +191,7 @@ Goal: A big build: everything in one app.
 | AVIF | v0.2 | App engine (Chromium) | |
 | SVG | v0.2 | App engine, as a picture only | Scripts and outside links never run |
 | HEIC, HEIF | v0.3 | libheif plus the computer's HEVC decoder | May not open on every computer |
-| JPEG XL | v0.3 | App engine if it can, else our add-on | |
+| JPEG XL | v0.2 | App engine (Chromium) | Confirmed on Windows; macOS and Linux to test |
 | TIFF, QOI, TGA, PNM | v0.3 | Add-on decoders | |
 | Ultra HDR, motion photos, Live Photos | v1.1 | App engine plus our reader | |
 | Camera RAW preview | v1.2 | Our reader of the built-in JPEG | |
@@ -202,3 +202,4 @@ Goal: A big build: everything in one app.
 ## Changes to this roadmap
 - 2026-12-07: First version of the plan.
 - 2026-12-07: Owner accepted the recommended choices. Added proposed versions 2.1 to 3.0 toward one app for all picture work.
+- 2026-12-07: Step zero on Windows: JPEG XL works in the engine, so it moved to v0.2.
