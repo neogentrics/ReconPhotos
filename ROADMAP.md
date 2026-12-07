@@ -203,3 +203,4 @@ Goal: A big build: everything in one app.
 - 2026-12-07: First version of the plan.
 - 2026-12-07: Owner accepted the recommended choices. Added proposed versions 2.1 to 3.0 toward one app for all picture work.
 - 2026-12-07: Step zero on Windows: JPEG XL works in the engine, so it moved to v0.2.
+- 2026-12-07: Owner picked icon D, the gallery frame under a picture lamp.
