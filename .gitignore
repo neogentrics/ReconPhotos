@@ -1,0 +1,8 @@
+node_modules/
+dist/
+release/
+ci-artifacts/
+*.log
+.DS_Store
+Thumbs.db
+docs/roadmap-page/index.html

@@ -1,0 +1,204 @@
+# Recon Photos roadmap
+
+One safe picture viewer for Windows, macOS and Linux. This file is the master list of every version and feature. The online roadmap page is built from it (`node docs/roadmap-page/build.mjs`), so change this file first.
+
+Marks: `[ ]` planned, `[~]` being built, `[x]` done, `[?]` proposed and not yet agreed. Versions up to 2.0 follow [the owner's decisions](docs/decisions.md). The aim is one app for everything to do with pictures; 2.1 onward is a first list for the owner to keep, cut or reorder. No dates are promised.
+
+## v0.1 | Step zero: prove it
+Status: planned
+Goal: Measure before building. Nothing is released.
+
+- [ ] Test which formats the app's own engine (Chromium) opens on Windows, macOS and Linux, JPEG XL included
+- [ ] Test HEIC through the computer's own HEVC decoder on all three systems
+- [ ] Build the add-on decoders to WebAssembly and measure size and speed
+- [ ] Prove the sandbox: a crashing or looping picture cannot take the app down or reach the network
+- [ ] Collect test pictures we are allowed to keep, including broken and hostile ones
+
+## v0.2 | Alpha: the safe viewer
+Status: planned
+Goal: Open the everyday pictures, safely.
+
+- [ ] Open JPEG, PNG, animated PNG, GIF, WebP, AVIF, BMP, ICO, CUR and SVG
+- [ ] Open by double-click, drag and drop, or the Open button
+- [ ] Next and previous picture in the same folder
+- [ ] Zoom, pan, fit to window, actual size, full screen
+- [ ] Rotate the view (the file is not changed)
+- [ ] Tell the format from the file's contents, not its name
+- [ ] Size, memory and time limits on every picture
+- [ ] No network access from the viewing window
+- [ ] A plain message when a picture can't be opened, saying why
+- [ ] Shared Recon looks from recon-theme, light and dark
+
+## v0.3 | Beta: the new formats
+Status: planned
+Goal: Open what other viewers don't.
+
+- [ ] HEIC and HEIF (iPhone and many Android phones)
+- [ ] If the computer has no HEIC decoder, say so and show how to add the system's own
+- [ ] JPEG XL
+- [ ] TIFF, including files with several pages
+- [ ] QOI, TGA and the PNM family
+- [ ] Correct colours from the picture's colour profile
+- [ ] Correct way up from the camera's rotation tag
+
+## v1.0 | First release
+Status: planned
+Goal: Something you can set as your everyday viewer.
+
+- [ ] Windows installer and portable build
+- [ ] Linux and macOS builds (called untested until someone has run them)
+- [ ] Offer to be the default viewer for chosen file types
+- [ ] Thumbnail strip for the open folder
+- [ ] Info panel: size, date, camera, settings and location, read on your computer
+- [ ] The standard Recon update card, with the update question on first start
+- [ ] Help, keyboard shortcuts and screen-reader labels
+- [ ] Automated hostile-file testing of every decoder before release
+- [ ] Third-party notices for every decoder
+
+## v1.1 | Phone photos
+Status: planned
+Goal: Show what modern phones actually save.
+
+- [ ] Ultra HDR photos, in HDR on screens that can
+- [ ] HDR gain maps in PNG and iPhone HEIC
+- [ ] Android motion photos: play the short clip
+- [ ] iPhone Live Photos: pair the picture with its clip
+- [ ] Bursts shown as one stack
+
+## v1.2 | Camera and artist files
+Status: planned
+Goal: See inside the big files without the big programs.
+
+- [ ] Camera RAW preview (CR2, CR3, NEF, ARW, DNG, RAF, ORF, RW2 and others)
+- [ ] Photoshop PSD and PSB, flattened picture
+- [ ] Krita and OpenRaster preview
+- [ ] ICNS, EXR, Radiance HDR and DDS
+
+## v1.3 | Full RAW
+Status: planned
+Goal: Develop the RAW data, not just the preview.
+
+- [ ] Full RAW decoding
+- [ ] Exposure and white balance for viewing
+- [ ] Histogram and clipped-highlight marks
+
+## v1.4 | Folder view and tidying
+Status: planned
+Goal: Sort a folder of pictures without leaving the app.
+
+- [ ] Grid view
+- [ ] Sort and filter by name, date, size, type and camera
+- [ ] Rename, move, copy, and delete to the Recycle Bin or Trash
+- [ ] Compare two pictures side by side
+
+## v1.5 | Simple fixes
+Status: planned
+Goal: Small changes that never touch the original.
+
+- [ ] Rotate, crop and resize, saved as a copy
+- [ ] Convert to JPEG, PNG, WebP or AVIF
+- [ ] Remove location and other private details before sharing
+- [ ] Do any of these to many pictures at once
+
+## v1.6 | Show and share
+Status: planned
+Goal: Get pictures onto a screen or paper.
+
+- [ ] Slideshow
+- [ ] Print
+- [ ] Copy picture to the clipboard
+- [ ] Set as wallpaper
+
+## v2.0 | Library
+Status: planned
+Goal: Your whole collection, kept on your own computer. Needs the owner's yes.
+
+- [ ] Albums, tags and star ratings
+- [ ] Search by date, camera and tag
+- [ ] Find duplicates
+- [ ] Import from a phone or camera card
+
+## v2.1 | Adjust
+Status: proposed
+Goal: Make a photo look right, with the original left alone.
+
+- [?] Brightness, contrast, colour and white balance
+- [?] One-press auto fix and straighten
+- [?] Undo history, with edits kept apart from the original
+
+## v2.2 | Mark up
+Status: proposed
+Goal: Point things out without another app.
+
+- [?] Arrows, boxes, text and highlighter
+- [?] Blur or black out private parts
+- [?] Take a screenshot and mark it up
+
+## v2.3 | Pages and scans
+Status: proposed
+Goal: Handle photographed paper.
+
+- [?] Straighten and clean a photographed page
+- [?] Copy the text out of a picture
+- [?] Save pictures together as a PDF
+- [?] Show what differs between two pictures
+
+## v2.4 | Make things
+Status: proposed
+Goal: Build new pictures from old ones.
+
+- [?] Collage and contact sheet
+- [?] Make an animation from pictures, or split one into frames
+- [?] Stitch a panorama
+- [?] Size presets for book covers and social posts
+
+## v2.5 | Smart tools on your computer
+Status: proposed
+Goal: Local models only; nothing is uploaded.
+
+- [?] Find similar pictures
+- [?] Remove the background
+- [?] Remove small unwanted objects
+- [?] Enlarge a small picture
+
+## v3.0 | Full editor
+Status: proposed
+Goal: A big build: everything in one app.
+
+- [?] Layers, selections and brushes
+- [?] Open and save layered Photoshop files
+- [?] Text and shapes on their own layers
+
+## Later ideas
+- [ ] Our own optional HEIC add-on, only after a legal check
+- [ ] HEIC support in ReconOS for its Photos app
+- [ ] Read the text in a picture (ReconOS Photos already does this)
+- [ ] A phone version
+- [ ] Share the decoders with ReconOS Photos and other Recon apps
+- [ ] Use the shared spelling and language module for tags
+- [ ] Open pictures inside ZIP and comic archives
+
+## Not planned
+- Cloud storage, accounts, ads or telemetry
+- Face recognition
+- Running scripts or macros found inside any file
+
+## Formats
+
+| Format | Version | Who decodes it | Note |
+|---|---|---|---|
+| JPEG, PNG, APNG, GIF, WebP, BMP, ICO, CUR | v0.2 | App engine (Chromium) | |
+| AVIF | v0.2 | App engine (Chromium) | |
+| SVG | v0.2 | App engine, as a picture only | Scripts and outside links never run |
+| HEIC, HEIF | v0.3 | libheif plus the computer's HEVC decoder | May not open on every computer |
+| JPEG XL | v0.3 | App engine if it can, else our add-on | |
+| TIFF, QOI, TGA, PNM | v0.3 | Add-on decoders | |
+| Ultra HDR, motion photos, Live Photos | v1.1 | App engine plus our reader | |
+| Camera RAW preview | v1.2 | Our reader of the built-in JPEG | |
+| PSD, PSB, KRA, ORA | v1.2 | Add-on decoders | Flattened picture only |
+| ICNS, EXR, HDR, DDS | v1.2 | Add-on decoders | |
+| Camera RAW, full | v1.3 | LibRaw | New cameras need a newer version |
+
+## Changes to this roadmap
+- 2026-12-07: First version of the plan.
+- 2026-12-07: Owner accepted the recommended choices. Added proposed versions 2.1 to 3.0 toward one app for all picture work.
