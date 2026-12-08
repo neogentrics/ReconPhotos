@@ -7,9 +7,9 @@ const path = require('node:path');
 const OPENS = [
   ['JPEG', ['jpg', 'jpeg', 'jpe', 'jfif']], ['PNG, also animated', ['png', 'apng']], ['GIF, also animated', ['gif']],
   ['WebP', ['webp']], ['AVIF', ['avif']], ['JPEG XL', ['jxl']], ['BMP', ['bmp', 'dib']], ['Icon', ['ico']], ['Cursor', ['cur']],
-  ['SVG', ['svg']],
+  ['SVG', ['svg']], ['HEIC, with this computer’s HEVC decoder', ['heic', 'heif']],
 ];
-const NOT_YET = [['HEIC and HEIF (iPhone photos)', ['heic', 'heif']], ['TIFF', ['tif', 'tiff']], ['QOI', ['qoi']]];
+const NOT_YET = [['TIFF', ['tif', 'tiff']], ['QOI', ['qoi']]];
 const SUPPORTED = OPENS.flatMap(([, extensions]) => extensions);
 // Stepping through a folder stops at the kinds not opened yet too, so they are explained rather than silently missed.
 const EXTENSIONS = [...SUPPORTED, ...NOT_YET.flatMap(([, extensions]) => extensions)];

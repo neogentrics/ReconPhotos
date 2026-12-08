@@ -8,6 +8,7 @@ const MAX_SCALE = 32;
 
 function clear() {
   view.img?.remove();
+  if (view.img?.tagName === 'CANVAS') view.img.width = 0;      // give its memory back now
   if (view.url) URL.revokeObjectURL(view.url);
   Object.assign(view, { img: null, url: null, x: 0, y: 0, turn: 0, fitted: true });
   for (const id of ['facts', 'zoom']) $(id).textContent = '';
@@ -71,14 +72,40 @@ function fit() { view.fitted = true; draw(); }
 function actual() { Object.assign(view, { scale: 1 / window.devicePixelRatio, x: 0, y: 0, fitted: false }); draw(); }
 function rotate(by) { view.turn = (view.turn + by + 360) % 360; Object.assign(view, { x: 0, y: 0 }); draw(); }
 
+let platform = 'linux';
+
+/** Puts a finished picture, an <img> or a canvas, on the stage. */
+function place(p, element, url, width, height) {
+  Object.assign(view, { img: element, url, width, height });
+  if (element.tagName === 'IMG') Object.assign(element, { width, height, alt: p.name, draggable: false });
+  else { element.setAttribute('role', 'img'); element.setAttribute('aria-label', p.name); }
+  stage.append(element);
+  $('facts').textContent = p.format === 'svg' ? p.label : `${p.label}, ${width} × ${height}`;
+  draw();
+  document.documentElement.dataset.shown = 'picture';
+}
+
+async function heic(p, id) {
+  let made = null;
+  let wrong = null;
+  try {
+    made = await window.Heic.open(p.bytes, { maxPixels: p.maxPixels, platform, stale: () => id !== view.id });
+  } catch (err) {
+    wrong = err instanceof window.Heif.HeifError ? err.message : 'This HEIC file is damaged, or uses something this computer’s decoder can’t read.';
+  }
+  if (id !== view.id) { if (made?.url) URL.revokeObjectURL(made.url); return; }
+  window.photos.shown(p.id);
+  if (wrong) problem({ ...p, message: wrong });
+  else place(p, made.element, made.url, made.width, made.height);
+}
+
 async function picture(p) {
   const id = ++view.id;
   clear();
   where(p);
   $('message').hidden = true;
+  if (p.format === 'heic') { await heic(p, id); return; }
   const img = new Image();
-  img.alt = p.name;
-  img.draggable = false;
   const url = URL.createObjectURL(new Blob([p.bytes], { type: p.mime }));
   let wrong = null;
   try {
@@ -93,13 +120,7 @@ async function picture(p) {
   window.photos.shown(p.id);
   if (wrong) { URL.revokeObjectURL(url); problem({ ...p, message: wrong }); return; }
   // An SVG may give no size of its own.
-  Object.assign(view, { img, url, width: img.naturalWidth || 800, height: img.naturalHeight || 600 });
-  img.width = view.width;
-  img.height = view.height;
-  stage.append(img);
-  $('facts').textContent = p.format === 'svg' ? p.label : `${p.label}, ${view.width} × ${view.height}`;
-  draw();
-  document.documentElement.dataset.shown = 'picture';
+  place(p, img, url, img.naturalWidth || 800, img.naturalHeight || 600);
 }
 
 let isFull = false;
@@ -218,7 +239,8 @@ window.photos.onPicture(picture);
 window.photos.onProblem(problem);
 window.photos.onFullScreen(fullScreen);
 window.photos.onMenu(onMenu);
-window.photos.ready().then(({ themes, settings, fullScreen: on, types }) => {
+window.photos.ready().then(({ themes, settings, fullScreen: on, types, platform: system }) => {
+  platform = system;
   setUpTypes(types);
   setUpLooks(themes, settings);
   fullScreen(on);

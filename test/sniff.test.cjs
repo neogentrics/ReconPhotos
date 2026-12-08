@@ -30,7 +30,11 @@ test('what can’t be opened is refused in words', () => {
   assert.match(refusal(sniff(huge)), /safety limit/);
   assert.match(refusal(sniff(Buffer.from('hello, not a picture'))), /doesn’t look like a picture/);
   assert.match(refusal(sniff(Buffer.from('<html><svg></svg></html>'))), /doesn’t look like/);
-  assert.match(refusal(sniff(Buffer.from('\0\0\0\x18ftypheic\0\0\0\0mif1heic', 'latin1'))), /HEIC/);
+  // HEIC is handed to the window, which reads its structure; a size over the limit is still refused here.
+  const heic = Buffer.from(fs.readFileSync(path.join(__dirname, 'heic', 'grid.heic')));
+  assert.deepStrictEqual([sniff(heic).label, sniff(heic).width, refusal(sniff(heic))], ['HEIC', 480, null]);
+  heic.writeUInt32BE(600000, heic.indexOf(Buffer.from([0, 0, 1, 224, 0, 0, 1, 144])));
+  assert.match(refusal(sniff(heic)), /safety limit/);
   assert.match(refusal(sniff(Buffer.from('II*\0\x08\0\0\0', 'latin1'))), /TIFF/);
   assert.match(refusal(sniff(fs.readFileSync(path.join(dir, 'c.gif'))), { side: 65535, pixels: 1e8, frames: 1 }), /frames/);
 });

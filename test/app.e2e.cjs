@@ -297,12 +297,12 @@ test('the menu bar is there, and its commands do what the buttons do', async (t)
 
 test('Help lists the file types, and About gives the version', async (t) => {
   const { app, page } = await launch(t);
-  assert.match(await page.textContent('#message-types'), /^Opens JPEG, PNG, .*SVG\.$/);
+  assert.match(await page.textContent('#message-types'), /^Opens JPEG, PNG, .*SVG, HEIC\.$/);
   await choose(app, 'types');
   await page.waitForSelector('#types[open]');
   const listed = await page.textContent('#types');
   for (const name of fs.readdirSync(folder)) assert.ok(listed.includes(path.extname(name)), `${name} is not listed`);
-  assert.match(listed, /Not yet:.*HEIC/s);
+  assert.match(listed, /\.heic.*Not yet:.*TIFF/s);
   await page.keyboard.press('Escape');
   await page.waitForSelector('#types:not([open])', { state: 'attached' });
   const about = await app.evaluate(({ dialog, Menu }) => new Promise((done) => {
@@ -310,4 +310,114 @@ test('Help lists the file types, and About gives the version', async (t) => {
     Menu.getApplicationMenu().getMenuItemById('about').click();
   }));
   assert.strictEqual(about, `Recon Photos ${require('../package.json').version}`);
+});
+
+// ---- HEIC. The pictures in test/heic/ are four blocks: red, green over blue, white (scripts/make-test-heic.py).
+const heic = (name) => path.join(__dirname, 'heic', name);
+const BLOCKS = { red: [220, 30, 30], green: [30, 180, 30], blue: [30, 30, 220], white: [240, 240, 240] };
+
+/** The colour block seen near each corner of what is on screen, read as sRGB numbers, and the size. */
+const corners = (page) => page.evaluate((blocks) => {
+  const shown = document.querySelector('#stage img, #stage canvas');
+  const width = shown.naturalWidth || shown.width;
+  const height = shown.naturalHeight || shown.height;
+  const copy = document.createElement('canvas');
+  copy.width = width;
+  copy.height = height;
+  const g = copy.getContext('2d');
+  g.drawImage(shown, 0, 0, width, height);
+  const name = (x, y) => {
+    const [r, gr, b] = g.getImageData(x, y, 1, 1).data;
+    const far = ([R, G, B]) => Math.abs(r - R) + Math.abs(gr - G) + Math.abs(b - B);
+    return Object.entries(blocks).sort((a, z) => far(a[1]) - far(z[1]))[0][0];
+  };
+  return { size: `${width}x${height}`, tag: shown.tagName, corners: [name(8, 8), name(width - 8, 8), name(8, height - 8), name(width - 8, height - 8)] };
+}, BLOCKS);
+
+// A STAND-IN for the computer's decoder, so that placing, cropping, turning and colour can be checked where there is no
+// HEVC decoder. It proves nothing about decoding. Tile i of the grid is painted the colour that belongs at that place.
+async function standIn(page) {
+  await page.evaluate((blocks) => {
+    const colours = Object.values(blocks);
+    window.VideoDecoder = class {
+      static async isConfigSupported() { return { supported: true }; }
+      constructor({ output }) { this.output = output; this.state = 'unconfigured'; }
+      configure() { this.state = 'configured'; }
+      decode(chunk) {
+        // 256-pixel tiles over a 480 x 400 picture whose blocks meet at 240, 200: each tile holds the block boundary.
+        const c = new OffscreenCanvas(256, 256);
+        const g = c.getContext('2d');
+        const column = chunk.timestamp % 2;
+        const row = Math.floor(chunk.timestamp / 2);
+        colours.forEach((colour, i) => {
+          g.fillStyle = `rgb(${colour})`;
+          g.fillRect((i % 2) * 240 - column * 256, Math.floor(i / 2) * 200 - row * 256, 240, 200);
+        });
+        this.output(new VideoFrame(c, { timestamp: chunk.timestamp }));
+      }
+      async flush() {}
+      close() { this.state = 'closed'; }
+    };
+  }, BLOCKS);
+}
+
+async function openByButton(app, page, file) {
+  await app.evaluate(({ dialog }, f) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [f] }); }, file);
+  await page.click('#open');
+}
+
+test('HEIC with a stand-in decoder: tiles are placed, cropped, turned and coloured', async (t) => {
+  const { app, page } = await launch(t);
+  await standIn(page);
+  const shown = async (name) => {
+    await openByButton(app, page, heic(name));
+    await until(page, name);
+    return corners(page);
+  };
+  assert.deepStrictEqual(await shown('grid.heic'), { size: '480x400', tag: 'CANVAS', corners: ['red', 'green', 'blue', 'white'] });
+  // A quarter turn anticlockwise brings the right-hand side to the top.
+  assert.deepStrictEqual(await shown('turned.heic'), { size: '400x480', tag: 'CANVAS', corners: ['green', 'white', 'red', 'blue'] });
+  await page.keyboard.press('ArrowLeft');       // and it can be stepped away from
+  // Display P3, as phones save: the numbers are kept and labelled, not converted twice.
+  await shown('display-p3.heic');
+  const p3 = await page.evaluate(() => {
+    const g = document.querySelector('#stage canvas').getContext('2d');
+    return { space: g.getContextAttributes().colorSpace, red: [...g.getImageData(8, 8, 1, 1, { colorSpace: 'display-p3' }).data].slice(0, 3) };
+  });
+  assert.strictEqual(p3.space, 'display-p3');
+  p3.red.forEach((v, i) => assert.ok(Math.abs(v - BLOCKS.red[i]) <= 3, `P3 numbers changed: ${p3.red}`));
+  // Any other profile is applied by the engine. This one exchanges red and green, which can't be mistaken.
+  const swapped = await shown('swapped-profile.heic');
+  assert.strictEqual(swapped.tag, 'IMG');
+  assert.deepStrictEqual(swapped.corners.slice(0, 2), ['green', 'red']);
+});
+
+// The computer's own decoder, whatever it is. Where there is one the real picture must come out right; where there is
+// none the app must say so. The line printed says which happened: only "DECODED" is proof of decoding.
+test('HEIC with this computer’s own decoder', async (t) => {
+  const { page } = await launch(t, heic('grid.heic'));
+  await page.waitForFunction(() => ['picture', 'problem'].includes(document.documentElement.dataset.shown), null, { timeout: 60000 });
+  const seen = await state(page);
+  if (seen.shown === 'picture') {
+    assert.deepStrictEqual(await corners(page), { size: '480x400', tag: 'CANVAS', corners: ['red', 'green', 'blue', 'white'] });
+    t.diagnostic(`HEIC on ${process.platform}: DECODED by this computer`);
+  } else {
+    assert.match(seen.message, /needs an HEVC decoder, and this computer offers Recon Photos none/);
+    t.diagnostic(`HEIC on ${process.platform}: NOT decoded, no HEVC decoder here`);
+  }
+});
+
+test('a damaged HEIC says so', async (t) => {
+  const dir = fs.mkdtempSync(path.join(tmp, 'heic-'));
+  fs.writeFileSync(path.join(dir, 'cut.heic'), fs.readFileSync(heic('grid.heic')).subarray(0, 200));
+  const { page } = await launch(t, path.join(dir, 'cut.heic'));
+  assert.match((await until(page, 'cut.heic', 'problem')).message, /damaged|can’t read/);
+});
+
+test('a decoder that never answers is stopped by the time limit', async (t) => {
+  const { app, page } = await launch(t, null, { RPHOTOS_LIMITS: '{"seconds":2}' });
+  await standIn(page);
+  await page.evaluate(() => { window.VideoDecoder.prototype.flush = () => new Promise(() => {}); });
+  await openByButton(app, page, heic('grid.heic'));
+  assert.match((await recovered(app, 'grid.heic', 'problem')).message, /more than 2 seconds/);
 });

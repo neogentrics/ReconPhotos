@@ -37,7 +37,7 @@ SVG is shown only as a picture (`<img>`), so its scripts and outside links never
 | AVIF | Chromium | Comes with Electron | AV1 is offered royalty-free by its makers; some outside patent holders dispute that |
 | SVG | Chromium, picture mode | Comes with Electron | None known |
 | JPEG XL | Chromium if Electron has it, else jxl-rs or jxl-oxide | Permissive | Offered royalty-free |
-| HEIC/HEIF | libheif for the container, the computer's own decoder for the picture | libheif is LGPL | **HEVC is patented**, see below |
+| HEIC/HEIF | Our reader of the container, the computer's own decoder for the picture | Ours | **HEVC is patented**, see below |
 | TIFF, QOI, TGA, PNM, EXR, HDR, DDS | Rust decoders | MIT / Apache | None known; each checked when added |
 | PSD/PSB | ag-psd or a Rust reader | MIT | Adobe's format; we show the saved flattened picture, which some files lack |
 | KRA, ORA | Our reader of the preview inside the ZIP | Ours | None known |
@@ -51,15 +51,21 @@ Every licence above is checked again, for the exact version used, when the decod
 
 HEIC pictures are compressed with HEVC, which is covered by patents licensed through patent pools. An open-source licence on a decoder gives no patent permission. I found no exemption for free apps. This is not legal advice.
 
-Recommended: ship **no HEVC decoder**. libheif reads the file's structure and asks the computer's own decoder (through Chromium's WebCodecs) to decode the picture; the system or chip maker is the one that supplies HEVC.
+Recommended: ship **no HEVC decoder**. The app reads the file's structure and asks the computer's own decoder (through Chromium's WebCodecs) to decode the picture; the system or chip maker is the one that supplies HEVC.
+
+**What was used instead of libheif (December 2026).** libheif was the planned reader. It is built to decode the picture itself, through decoder plugins it calls and waits for; WebCodecs answers later, so the two don't fit without extra machinery. The ready-made WebAssembly package (`libheif-js`) brings libheif's own HEVC decoder, which we don't ship, and leaving it out would mean building libheif ourselves. So the app has its own small reader (`src/renderer/heif.js`), in plain JavaScript, which finds the tiles, their setup records, the turning, mirroring and cropping, and the colour profile, and decodes nothing. It reads the main picture only (not thumbnails, depth or HDR gain maps), whether one HEVC image or a grid of tiles.
+
+- The reader and the putting together run in the sandboxed viewing window. The decoding itself runs where Chromium puts it (its media/GPU process and the system's driver), not in that window.
+- The pixel limit is checked before anything is decoded, and the time limit covers the whole opening. The memory limit watches the viewing window only, not the decoding process.
+- Colour: a Display P3 profile (what iPhones save) is labelled as such; any other profile is handed to the engine to apply.
 
 What that costs you:
 
-- It depends on the computer. Older hardware, some Windows setups and likely much of Linux can't decode HEVC this way. There the app says so and explains what to do.
+- It depends on the computer. On Windows and Linux, Chromium decodes HEVC with the graphics chip only; macOS has its own decoder ([a Chromium HEVC guide](https://github.com/StaZhu/enable-chromium-hevc-hardware-decoding), not Chromium's own documentation). Where there is none the app says so.
 - It is **not yet tested** in Electron. Step zero tests it. If it fails, the next choice is the system's own picture service (built into macOS; on Windows it needs Microsoft's HEIF and HEVC extensions).
 - It lowers the patent risk. Whether it removes it is a question for a lawyer.
 
-The owner chose this on 7 December 2026 and would accept adding a decoder where a computer has none. The app first points to the system's own (Microsoft's extensions on Windows, the distribution's packages on Linux). A decoder shipped or offered by us waits for a legal check.
+The owner chose this on 7 December 2026 and would accept adding a decoder where a computer has none. The app first points to the system's own (on Windows a newer graphics driver; Microsoft's Store extension is not known to help, since Chromium does not need or use it for this). A decoder shipped or offered by us waits for a legal check.
 
 This is the one place where "any picture on any system with nothing else installed" may not be met.
 
