@@ -3,8 +3,16 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 
-const EXTENSIONS = ['jpg', 'jpeg', 'jpe', 'jfif', 'png', 'apng', 'gif', 'webp', 'avif', 'jxl', 'bmp', 'dib', 'ico', 'cur', 'svg',
-  'heic', 'heif', 'tif', 'tiff', 'qoi'];
+// The one list of what opens: the Open box, the stepping and the "Supported file types" window all come from it.
+const OPENS = [
+  ['JPEG', ['jpg', 'jpeg', 'jpe', 'jfif']], ['PNG, also animated', ['png', 'apng']], ['GIF, also animated', ['gif']],
+  ['WebP', ['webp']], ['AVIF', ['avif']], ['JPEG XL', ['jxl']], ['BMP', ['bmp', 'dib']], ['Icon', ['ico']], ['Cursor', ['cur']],
+  ['SVG', ['svg']],
+];
+const NOT_YET = [['HEIC and HEIF (iPhone photos)', ['heic', 'heif']], ['TIFF', ['tif', 'tiff']], ['QOI', ['qoi']]];
+const SUPPORTED = OPENS.flatMap(([, extensions]) => extensions);
+// Stepping through a folder stops at the kinds not opened yet too, so they are explained rather than silently missed.
+const EXTENSIONS = [...SUPPORTED, ...NOT_YET.flatMap(([, extensions]) => extensions)];
 const order = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 
 async function pictures(file) {
@@ -20,4 +28,4 @@ async function pictures(file) {
   return { files: names.map((n) => path.join(dir, n)), index: names.indexOf(own) };
 }
 
-module.exports = { pictures, EXTENSIONS };
+module.exports = { pictures, OPENS, NOT_YET, SUPPORTED };

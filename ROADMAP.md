@@ -30,6 +30,7 @@ Goal: Open the everyday pictures, safely. Ticked items are proven by automatic t
 - [x] A plain message when a picture can't be opened, saying why
 - [x] Shared Recon looks from recon-theme, light and dark
 - [x] Windows installer and portable file
+- [x] Menu bar (File, View, Go, Help), with the supported file types and the version
 
 ## v0.3 | Beta: the new formats
 Status: planned
@@ -205,3 +206,4 @@ Goal: A big build: everything in one app.
 - 2026-12-07: Step zero on Windows: JPEG XL works in the engine, so it moved to v0.2.
 - 2026-12-07: Owner picked icon D, the gallery frame under a picture lamp.
 - 2026-12-07: The Windows installer and portable file moved from v1.0 into the alpha (v0.2), so it can be tried.
+- 2026-12-07: Added a menu bar and a list of supported file types to the alpha, after the owner tried it.

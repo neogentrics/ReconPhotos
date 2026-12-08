@@ -74,9 +74,10 @@ jobs:
           if ($install.ExitCode -ne 0) { throw "the installer said $($install.ExitCode)" }
           $app = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter 'Recon Photos.exe' | Select-Object -First 1
           if (-not $app) { throw 'the app was not installed' }
-          foreach ($f in 'LICENSE.txt', 'THIRD_PARTY_NOTICES.md', 'LICENSES.chromium.html') {
+          foreach ($f in 'LICENSE.txt', 'THIRD_PARTY_NOTICES.md', 'LICENSES.chromium.html', 'LGPL-2.1.txt') {
             if (-not (Test-Path (Join-Path $app.DirectoryName $f))) { throw "$f was not installed" }
           }
+          if (Get-ChildItem $app.DirectoryName -Recurse -Filter 'elevate.exe') { throw 'elevate.exe was installed' }
           $env:RPHOTOS_APP = $app.FullName
           npm run test:app
           exit $LASTEXITCODE
@@ -88,7 +89,3 @@ jobs:
           $picture = (Get-Item test/pictures/a.jpg).FullName
           $run = Start-Process $portable -ArgumentList '--smoke', "`"$picture`"" -Wait -PassThru
           if ($run.ExitCode -ne 0) { throw "the portable file said $($run.ExitCode)" }
-      # So the licences named in THIRD_PARTY_NOTICES.md can be read from what the build really used.
-      - name: Show the installer tool's own licence
-        shell: pwsh
-        run: Get-ChildItem "$env:LOCALAPPDATA/electron-builder/Cache" -Recurse -Filter 'COPYING' -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName; Get-Content $_.FullName }

@@ -35,6 +35,7 @@
   <div class="message page" id="message">
     <h2 id="message-title">No picture open</h2>
     <p id="message-text">Press Open, or drop a picture on this window.</p>
+    <p id="message-types"></p>
   </div>
 </main>
 <footer class="toolbar status">
@@ -43,6 +44,15 @@
   <span id="zoom"></span>
   <span id="position"></span>
 </footer>
+<dialog id="types" class="page" aria-labelledby="types-title">
+  <h2 id="types-title" tabindex="-1" autofocus>Supported file types</h2>
+  <p>Opens:</p>
+  <ul id="types-opens"></ul>
+  <p>Not yet:</p>
+  <ul id="types-not-yet"></ul>
+  <p>A file is told by what is inside it, not by its name.</p>
+  <button type="button" class="tb-btn" id="types-close">Close</button>
+</dialog>
 <script src="app.js"></script>
 </body>
 </html>
