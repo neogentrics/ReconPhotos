@@ -1,0 +1,206 @@
+'use strict';
+// Drives the real app: every format, stepping, zoom and rotation, drag and drop, the limits, and that nothing goes out.
+// Needs a display. Where Electron's sandbox helper is not set up (the devbox), RPHOTOS_TEST_NO_SANDBOX=1 runs the tests
+// without the sandbox. Such a run proves nothing about the sandbox. The app and npm start never turn it off.
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const http = require('node:http');
+const os = require('node:os');
+const path = require('node:path');
+const { _electron } = require('playwright-core');
+
+const ROOT = path.join(__dirname, '..');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'rp-app-'));
+const folder = path.join(tmp, 'pictures');
+fs.cpSync(path.join(__dirname, 'pictures'), folder, { recursive: true });
+test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+
+async function launch(t, file, env = {}, wait = true) {
+  const clean = { ...process.env, ...env };
+  delete clean.ELECTRON_RUN_AS_NODE;
+  const sandbox = process.env.RPHOTOS_TEST_NO_SANDBOX === '1' ? ['--no-sandbox'] : [];
+  const app = await _electron.launch({
+    executablePath: require('electron'),
+    args: [...sandbox, `--user-data-dir=${fs.mkdtempSync(path.join(tmp, 'user-'))}`, ROOT, ...(file ? [file] : [])],
+    env: clean,
+  });
+  t.after(() => app.close());
+  const page = await app.firstWindow();
+  if (wait) await page.waitForSelector('html[data-ready="1"]');
+  return { app, page };
+}
+
+const state = (page) => page.evaluate(() => ({
+  shown: document.documentElement.dataset.shown,
+  name: document.getElementById('name').textContent,
+  facts: document.getElementById('facts').textContent,
+  zoom: document.getElementById('zoom').textContent,
+  message: document.getElementById('message').hidden ? '' : document.getElementById('message-text').textContent,
+  transform: document.querySelector('#stage img')?.style.transform || '',
+}));
+
+async function until(page, name, shown = 'picture', timeout = 30000) {
+  await page.waitForFunction(([n, s]) => document.documentElement.dataset.shown === s && document.getElementById('name').textContent === n, [name, shown], { timeout });
+  return state(page);
+}
+
+test('every format opens, stepping through the folder both ways', async (t) => {
+  const { page } = await launch(t, path.join(folder, 'a.jpg'));
+  const names = fs.readdirSync(folder).sort();
+  for (const [i, name] of names.entries()) {
+    if (i) await page.keyboard.press('ArrowRight');
+    await until(page, name);
+  }
+  await page.click('#next');
+  await until(page, names[0]);
+  await page.click('#previous');
+  await until(page, names.at(-1));
+});
+
+test('zoom, actual size, fit, rotate and full screen; the file is not changed', async (t) => {
+  const file = path.join(folder, 'a.jpg');
+  const before = fs.readFileSync(file);
+  const { app, page } = await launch(t, file);
+  await until(page, 'a.jpg');
+  await page.keyboard.press('+');
+  assert.strictEqual((await state(page)).zoom, '125%');
+  await page.keyboard.press('1');
+  assert.strictEqual((await state(page)).zoom, '100%');
+  await page.mouse.move(500, 360);
+  await page.mouse.wheel(0, -2000);
+  await page.waitForFunction(() => parseInt(document.getElementById('zoom').textContent, 10) > 1000);
+  await page.mouse.down();
+  await page.mouse.move(600, 360);
+  await page.mouse.up();
+  assert.doesNotMatch((await state(page)).transform, /translate\(0px, 0px\)/);
+  await page.keyboard.press('0');
+  await page.click('#rotate-right');
+  assert.match((await state(page)).transform, /translate\(0px, 0px\) rotate\(90deg\)/);
+  const full = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isFullScreen());
+  await page.keyboard.press('f');
+  await page.waitForSelector('body.full');
+  assert.ok(await full());
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('body:not(.full)');
+  assert.deepStrictEqual(fs.readFileSync(file), before);
+});
+
+test('a dropped file opens, and a second launch’s file would too', async (t) => {
+  const { app, page } = await launch(t);
+  const cdp = await page.context().newCDPSession(page);
+  const data = { items: [], files: [path.join(folder, 'b.png')], dragOperationsMask: 1 };
+  for (const type of ['dragEnter', 'dragOver', 'drop']) await cdp.send('Input.dispatchDragEvent', { type, x: 300, y: 300, data });
+  await until(page, 'b.png');
+  await app.evaluate(({ app: a }, [root, file]) => a.emit('second-instance', {}, ['electron', root, file], root), [ROOT, path.join(folder, 'd.webp')]);
+  await until(page, 'd.webp');
+});
+
+test('the Open button asks, and opens what was chosen', async (t) => {
+  const { app, page } = await launch(t);
+  await app.evaluate(({ dialog }, file) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [file] }); }, path.join(folder, 'k.svg'));
+  await page.click('#open');
+  await until(page, 'k.svg');
+});
+
+test('a wrong name still opens; broken and unsupported files say why', async (t) => {
+  const bad = fs.mkdtempSync(path.join(tmp, 'bad-'));
+  fs.copyFileSync(path.join(folder, 'b.png'), path.join(bad, '1-really-png.jpg'));
+  fs.writeFileSync(path.join(bad, '2-text.jpg'), 'not a picture');
+  fs.writeFileSync(path.join(bad, '3-cut.png'), fs.readFileSync(path.join(folder, 'b.png')).subarray(0, 40));
+  const { page } = await launch(t, path.join(bad, '1-really-png.jpg'));
+  assert.match((await until(page, '1-really-png.jpg')).facts, /^PNG/);
+  await page.keyboard.press('ArrowRight');
+  assert.match((await until(page, '2-text.jpg', 'problem')).message, /doesn’t look like a picture/);
+  await page.keyboard.press('ArrowRight');
+  assert.match((await until(page, '3-cut.png', 'problem')).message, /damaged/);
+});
+
+test('nothing goes out: not from a picture, the page, or the app’s own requests', async (t) => {
+  let hits = 0;
+  const server = http.createServer((req, res) => { hits += 1; res.end(); });
+  await new Promise((done) => server.listen(0, '127.0.0.1', done));
+  t.after(() => server.close());
+  const url = `http://127.0.0.1:${server.address().port}`;
+  const svg = path.join(fs.mkdtempSync(path.join(tmp, 'net-')), 'calls-home.svg');
+  fs.writeFileSync(svg, `<?xml-stylesheet href="${url}/s.css"?><svg xmlns="http://www.w3.org/2000/svg" width="50" height="50"><style>@import url(${url}/i.css);</style><image href="${url}/p.png" width="50" height="50"/><script href="${url}/j.js"/><script>fetch('${url}/f')</script></svg>`);
+  const { app, page } = await launch(t, svg);
+  await until(page, 'calls-home.svg');
+  const tried = await page.evaluate(async (u) => {
+    const out = [];
+    try { await fetch(`${u}/page`); out.push('fetch'); } catch { /* refused */ }
+    await new Promise((done) => { const i = new Image(); i.onload = () => { out.push('img'); done(); }; i.onerror = done; i.src = `${u}/img.png`; });
+    return out;
+  }, url);
+  assert.deepStrictEqual(tried, []);
+  // Past the page's own policy: the app's session refuses too.
+  const fromSession = await app.evaluate(async ({ session }, u) => session.defaultSession.fetch(`${u}/main`).then(() => 'sent', () => 'refused'), url);
+  assert.strictEqual(fromSession, 'refused');
+  await page.waitForTimeout(1000);
+  assert.strictEqual(hits, 0);
+});
+
+// Playwright loses its page when the viewing process ends, so after that the window is asked through the app itself.
+async function recovered(app, name, shown, timeout = 40000) {
+  const ask = `({ shown: document.documentElement.dataset.shown, name: document.getElementById('name')?.textContent, message: document.getElementById('message-text')?.textContent })`;
+  const end = Date.now() + timeout;
+  let last;
+  while (Date.now() < end) {
+    last = await app.evaluate(async ({ BrowserWindow }, js) => {
+      const { webContents } = BrowserWindow.getAllWindows()[0];
+      if (webContents.isCrashed() || webContents.isLoading()) return null;
+      return Promise.race([webContents.executeJavaScript(js), new Promise((done) => setTimeout(done, 500, null))]);
+    }, ask).catch(() => null);     // the window may be between two processes
+    if (last?.name === name && last.shown === shown) return last;
+    await new Promise((done) => setTimeout(done, 200));
+  }
+  throw new Error(`not recovered: ${JSON.stringify(last)}`);
+}
+
+test('over the memory limit the picture is stopped and the app carries on', async (t) => {
+  const { app } = await launch(t, path.join(folder, 'a.jpg'), { RPHOTOS_LIMITS: '{"memoryMB":1}' }, false);
+  assert.match((await recovered(app, 'a.jpg', 'problem')).message, /too much memory/);
+});
+
+// Run twice: once with memory held low, once with only the time limit able to fire first.
+for (const [which, set, expected] of [['memory', '{"memoryMB":800}', /too much memory/], ['time', '{"seconds":1}', /more than 1 second /]]) test(`a picture that never finishes is stopped by the ${which} limit, and the next one opens`, async (t) => {
+  const dir = fs.mkdtempSync(path.join(tmp, 'loop-'));
+  // Each layer draws the one before ten times: ten thousand million circles.
+  let defs = '<circle id="l0" cx="5" cy="5" r="4"/>';
+  for (let i = 1; i <= 10; i += 1) defs += `<g id="l${i}">${`<use href="#l${i - 1}"/>`.repeat(10)}</g>`;
+  fs.writeFileSync(path.join(dir, '1-forever.svg'), `<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50"><defs>${defs}</defs><use href="#l10"/></svg>`);
+  fs.copyFileSync(path.join(folder, 'a.jpg'), path.join(dir, '2-fine.jpg'));
+  const { app } = await launch(t, path.join(dir, '1-forever.svg'), { RPHOTOS_LIMITS: set }, false);
+  const stopped = await recovered(app, '1-forever.svg', 'problem');
+  assert.match(stopped.message, expected);
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.executeJavaScript("document.getElementById('next').click()"));
+  await recovered(app, '2-fine.jpg', 'picture');
+});
+
+test('a large picture is shrunk to fit; a file over the size limit says so', async (t) => {
+  const dir = fs.mkdtempSync(path.join(tmp, 'big-'));
+  fs.writeFileSync(path.join(dir, 'wide.svg'), '<svg xmlns="http://www.w3.org/2000/svg" width="3000" height="2000"><rect width="3000" height="2000"/></svg>');
+  const { page } = await launch(t, path.join(dir, 'wide.svg'));
+  assert.ok(parseInt((await until(page, 'wide.svg')).zoom, 10) < 100);
+  assert.ok(await page.evaluate(() => {
+    const img = document.querySelector('#stage img').getBoundingClientRect();
+    const stage = document.getElementById('stage').getBoundingClientRect();
+    return img.width <= stage.width + 1 && img.height <= stage.height + 1;
+  }));
+  const small = await launch(t, path.join(folder, 'a.jpg'), { RPHOTOS_LIMITS: '{"fileBytes":100}' });
+  assert.match((await until(small.page, 'a.jpg', 'problem')).message, /larger than the safety limit/);
+});
+
+test('the shared themes, light and dark, are picked and remembered', async (t) => {
+  const { app, page } = await launch(t);
+  const look = () => page.evaluate(() => [document.documentElement.dataset.tone, getComputedStyle(document.body).backgroundColor]);
+  await page.selectOption('#theme', 'light');
+  const light = await look();
+  await page.selectOption('#theme', 'dark');
+  const dark = await look();
+  assert.deepStrictEqual([light[0], dark[0]], ['light', 'dark']);
+  assert.notStrictEqual(light[1], dark[1]);
+  const user = await app.evaluate(({ app: a }) => a.getPath('userData'));
+  await page.waitForTimeout(200);
+  assert.strictEqual(JSON.parse(fs.readFileSync(path.join(user, 'settings.json'), 'utf8')).theme, 'dark');
+});

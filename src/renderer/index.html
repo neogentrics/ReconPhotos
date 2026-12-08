@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-tone="dark" data-surface="solid" data-colors="normal">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src blob:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recon Photos</title>
+<link rel="stylesheet" href="shared/theme/theme.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="shared/theme/glass.css">
+<link rel="stylesheet" href="shared/theme/metallic.css">
+</head>
+<body>
+<header class="toolbar">
+  <h1 class="sr-only" translate="no">Recon Photos</h1>
+  <button type="button" class="tb-btn tb-primary" id="open" title="Open a picture (Ctrl+O)">Open</button>
+  <button type="button" class="tb-btn" id="previous" aria-label="Previous picture" title="Previous picture (Left arrow)">◀</button>
+  <button type="button" class="tb-btn" id="next" aria-label="Next picture" title="Next picture (Right arrow)">▶</button>
+  <button type="button" class="tb-btn" id="zoom-out" aria-label="Zoom out" title="Zoom out (−)">−</button>
+  <button type="button" class="tb-btn" id="zoom-in" aria-label="Zoom in" title="Zoom in (+)">+</button>
+  <button type="button" class="tb-btn" id="fit" title="Fit to window (0)">Fit</button>
+  <button type="button" class="tb-btn" id="actual" title="Actual size (1)">100%</button>
+  <button type="button" class="tb-btn" id="rotate-left" aria-label="Rotate left" title="Rotate left (Shift+R). The file is not changed.">⟲</button>
+  <button type="button" class="tb-btn" id="rotate-right" aria-label="Rotate right" title="Rotate right (R). The file is not changed.">⟳</button>
+  <button type="button" class="tb-btn" id="full" title="Full screen (F)">Full screen</button>
+  <label class="first-pick"><span>Theme</span> <select id="theme"></select></label>
+  <label><span>Look</span> <select id="look">
+      <option value="solid">Solid</option>
+      <option value="metallic">Metallic</option>
+      <option value="glass">Glass</option>
+    </select>
+  </label>
+</header>
+<main id="stage">
+  <div class="message page" id="message">
+    <h2 id="message-title">No picture open</h2>
+    <p id="message-text">Press Open, or drop a picture on this window.</p>
+  </div>
+</main>
+<footer class="toolbar status">
+  <span id="name"></span>
+  <span id="facts"></span>
+  <span id="zoom"></span>
+  <span id="position"></span>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

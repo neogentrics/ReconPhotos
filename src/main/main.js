@@ -1,0 +1,205 @@
+'use strict';
+// Recon Photos: the window, reading the files, and the guard over the viewing process. The rules kept here:
+//  - nothing reaches the network (every request but the app's own local files is cancelled, and no name resolves);
+//  - the page has no Node, is never given a path, and cannot name one: it opens by the Open button, by a file the person
+//    dropped on it, or by stepping to a neighbour;
+//  - a picture that hangs or swells the viewing process ends that process, not the app.
+const { app, BrowserWindow, dialog, ipcMain, Menu, session } = require('electron');
+const fs = require('node:fs');
+const path = require('node:path');
+const { sniff, refusal, LIMITS } = require('./sniff');
+const { pictures, EXTENSIONS } = require('./folder');
+
+const PAGE = path.join(__dirname, '..', 'renderer', 'index.html');
+const SHARED = path.join(__dirname, '..', 'renderer', 'shared', 'theme');
+
+app.commandLine.appendSwitch('host-resolver-rules', 'MAP * ~NOTFOUND');
+
+// Tests may make a limit stricter, never looser.
+const limits = { ...LIMITS };
+try {
+  for (const [key, value] of Object.entries(JSON.parse(process.env.RPHOTOS_LIMITS || '{}'))) {
+    if (key in limits && value > 0) limits[key] = Math.min(limits[key], value);
+  }
+} catch { /* not JSON: the usual limits */ }
+
+let win = null;
+let ready = false;
+let waiting = null;           // a file asked for before the page was ready
+let list = { files: [], index: -1 };
+let turn = 0;                 // each opening has a number, so a slow one can't replace a later one
+let timer = null;
+let watch = null;
+let lost = null;              // what to say once the page is back after the viewing process ended
+
+const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
+function readSettings() {
+  try { return JSON.parse(fs.readFileSync(settingsFile(), 'utf8')); } catch { return {}; }
+}
+function saveSettings(settings) {
+  const kept = { theme: String(settings?.theme).slice(0, 40), look: String(settings?.look).slice(0, 20) };
+  fs.mkdirSync(path.dirname(settingsFile()), { recursive: true });
+  fs.writeFileSync(settingsFile(), JSON.stringify(kept));
+}
+
+function stopGuard() {
+  clearTimeout(timer);
+  clearInterval(watch);
+}
+
+/** End the viewing process and say why when the page comes back. */
+function end(why) {
+  stopGuard();
+  lost = why;
+  win.webContents.forcefullyCrashRenderer();
+}
+
+function guard(name) {
+  stopGuard();
+  timer = setTimeout(() => end({ name, message: `This picture took more than ${limits.seconds} ${limits.seconds === 1 ? 'second' : 'seconds'} to show, so it was stopped.` }), limits.seconds * 1000);
+  watch = setInterval(() => {
+    const pid = win.webContents.getOSProcessId();
+    const used = app.getAppMetrics().find((m) => m.pid === pid)?.memory.workingSetSize / 1024;
+    if (used > limits.memoryMB) end({ name, message: 'This picture needed too much memory, so it was stopped.' });
+  }, 250);
+}
+
+async function read(file) {
+  // Looked at before it is opened: a pipe or a device would never finish reading.
+  const stat = await fs.promises.stat(file);
+  if (!stat.isFile()) return { problem: 'This is not an ordinary file.' };
+  if (stat.size > limits.fileBytes) return { problem: `This file is larger than the safety limit of ${Math.round(limits.fileBytes / 1048576)} MB.` };
+  const bytes = await fs.promises.readFile(file);
+  const info = sniff(bytes);
+  const problem = refusal(info, limits);
+  return problem ? { problem } : { bytes, info };
+}
+
+async function show() {
+  const mine = ++turn;
+  const file = list.files[list.index];
+  const name = path.basename(file);
+  const where = { name, index: list.index, count: list.files.length };
+  stopGuard();
+  let result;
+  try { result = await read(file); } catch (err) {
+    result = { problem: err.code === 'ENOENT' ? 'The file is no longer there.' : err.code === 'EACCES' || err.code === 'EPERM' ? 'You don’t have permission to read this file.' : 'The file can’t be read.' };
+  }
+  if (mine !== turn) return;
+  win.setTitle(`${name} – Recon Photos`);
+  if (result.problem) {
+    win.webContents.send('problem', { ...where, message: result.problem });
+    return;
+  }
+  const { format, label, mime, width, height } = result.info;
+  guard(name);
+  win.webContents.send('picture', { ...where, id: mine, bytes: result.bytes, format, label, mime, width, height, maxPixels: limits.pixels });
+}
+
+async function open(file) {
+  if (!ready) { waiting = file; return; }
+  const mine = ++turn;
+  const found = await pictures(path.resolve(file));
+  if (mine !== turn) return;
+  list = found;
+  await show();
+}
+
+/** The picture named on the command line, which is how a double-click arrives on Windows and Linux. */
+function fileArgument(argv, cwd) {
+  const args = argv.slice(1).filter((a) => !a.startsWith('-'));
+  if (!app.isPackaged) args.shift();     // the app's own folder
+  return args[0] ? path.resolve(cwd, args[0]) : null;
+}
+
+async function choose() {
+  const picked = await dialog.showOpenDialog(win, {
+    properties: ['openFile'],
+    filters: [{ name: 'Pictures', extensions: EXTENSIONS }, { name: 'All files', extensions: ['*'] }],
+  });
+  if (!picked.canceled && picked.filePaths[0]) await open(picked.filePaths[0]);
+}
+
+function createWindow() {
+  win = new BrowserWindow({
+    width: 1000,
+    height: 720,
+    minWidth: 420,
+    minHeight: 360,
+    title: 'Recon Photos',
+    icon: path.join(__dirname, '..', '..', 'build', 'icon.png'),
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false },
+  });
+  win.setMenuBarVisibility(false);
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', (event) => event.preventDefault());
+  win.webContents.on('page-title-updated', (event) => event.preventDefault());
+  win.on('enter-full-screen', () => win.webContents.send('full-screen', true));
+  win.on('leave-full-screen', () => win.webContents.send('full-screen', false));
+  win.webContents.on('render-process-gone', () => {
+    stopGuard();
+    ready = false;
+    lost ||= { name: path.basename(list.files[list.index] || ''), message: 'This picture made the viewer stop. The rest of the app is fine.' };
+    setImmediate(() => win.loadFile(PAGE));
+  });
+  win.loadFile(PAGE);
+}
+
+function start() {
+  session.defaultSession.webRequest.onBeforeRequest((details, done) => {
+    // file:/// only: a file address with a server name would go out to that server.
+    done({ cancel: !/^(file:\/\/\/(?!\/)|blob:|data:|devtools:)/i.test(details.url) });
+  });
+  session.defaultSession.setSpellCheckerEnabled(false);
+  session.defaultSession.setPermissionRequestHandler((contents, permission, done) => done(false));
+  Menu.setApplicationMenu(process.platform === 'darwin' ? Menu.buildFromTemplate([{ role: 'appMenu' }]) : null);
+
+  ipcMain.handle('ready', () => {
+    ready = true;
+    const state = { themes: JSON.parse(fs.readFileSync(path.join(SHARED, 'themes.json'), 'utf8')), settings: readSettings(), fullScreen: win.isFullScreen() };
+    setImmediate(() => {
+      if (lost) {
+        win.webContents.send('problem', { ...lost, index: list.index, count: list.files.length });
+        lost = null;
+      } else if (waiting) {
+        const file = waiting;
+        waiting = null;
+        open(file);
+      } else if (list.index >= 0) show();
+    });
+    return state;
+  });
+  ipcMain.handle('open-dialog', () => choose());
+  ipcMain.handle('open-dropped', (event, file) => (typeof file === 'string' && file ? open(file) : null));
+  ipcMain.handle('step', (event, by) => {
+    if (list.files.length < 2) return null;
+    list.index = (list.index + (by < 0 ? -1 : 1) + list.files.length) % list.files.length;
+    return show();
+  });
+  ipcMain.on('shown', (event, id) => { if (id === turn) clearTimeout(timer); });
+  ipcMain.handle('full-screen', (event, on) => win.setFullScreen(Boolean(on)));
+  ipcMain.handle('save-settings', (event, settings) => saveSettings(settings));
+
+  createWindow();
+}
+
+// macOS sends a double-clicked file this way, sometimes before the app is ready.
+app.on('open-file', (event, file) => {
+  event.preventDefault();
+  if (win) open(file); else waiting = file;
+});
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  waiting = fileArgument(process.argv, process.cwd());
+  app.whenReady().then(start);
+  app.on('second-instance', (event, argv, cwd) => {
+    if (!win) return;
+    if (win.isMinimized()) win.restore();
+    win.focus();
+    const file = fileArgument(argv, cwd);
+    if (file) open(file);
+  });
+  app.on('window-all-closed', () => app.quit());
+}
