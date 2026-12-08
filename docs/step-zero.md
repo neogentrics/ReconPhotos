@@ -2,6 +2,18 @@
 
 Run with `npm run step-zero`.
 
+## HEIC, GitHub CI, 8 December 2026
+
+[Run 48000090737](https://github.com/neogentrics/ReconPhotos/actions/runs/48000090737). The picture is our own: a 480 × 400 HEIC made of four HEVC tiles.
+
+| Where | The computer's own decoder |
+|---|---|
+| macOS | **Decoded**, and all four colour blocks came out in place |
+| Windows, from source and installed | None offered; the app said so |
+| Linux (Ubuntu) | None offered; the app said so |
+
+Tile placing, cropping, turning and colour profiles are checked on every system with a stand-in for the decoder, which says nothing about decoding. No photo from a phone has been tried.
+
 ## The app with the sandbox on, GitHub CI, 7 December 2026
 
 [Run 47994752308](https://github.com/neogentrics/ReconPhotos/actions/runs/47994752308). All 14 app tests passed in each row, with no `--no-sandbox`.
