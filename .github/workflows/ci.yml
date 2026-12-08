@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'feature/**']
+  pull_request:
+  workflow_dispatch:
+  workflow_call:        # release.yml runs all of this before it drafts a release
+
+permissions:
+  contents: read
+
+jobs:
+  # No job here turns the sandbox off.
+  test:
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npx install-electron
+      # npm cannot give Electron's sandbox helper the ownership it needs on Linux; an installed package would.
+      - name: Set up the sandbox helper
+        if: runner.os == 'Linux'
+        run: |
+          sudo chown root:root node_modules/electron/dist/chrome-sandbox
+          sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
+      - name: The app works, sandbox on (virtual display)
+        if: runner.os == 'Linux'
+        timeout-minutes: 8
+        run: xvfb-run -a npm run test:app
+      - name: The app works, sandbox on
+        if: runner.os != 'Linux'
+        timeout-minutes: 8
+        run: npm run test:app
+
+  installer:
+    name: Windows installer and portable file
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run dist:win
+      # Kept before any test of them, so they can be tried even when a test fails. The job still fails then, and
+      # release.yml drafts nothing unless every job passed.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recon-photos-windows
+          path: dist/*.exe
+          if-no-files-found: error
+          retention-days: 14
+      # Installed the way a person installs it, then used by the same tests as the app run from source.
+      - name: The installer installs, and the installed app works with the sandbox on
+        shell: pwsh
+        timeout-minutes: 12
+        run: |
+          $setup = (Get-Item dist/Recon-Photos-Setup-*.exe).FullName
+          $install = Start-Process $setup -ArgumentList '/S' -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "the installer said $($install.ExitCode)" }
+          $app = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter 'Recon Photos.exe' | Select-Object -First 1
+          if (-not $app) { throw 'the app was not installed' }
+          foreach ($f in 'LICENSE.txt', 'THIRD_PARTY_NOTICES.md', 'LICENSES.chromium.html') {
+            if (-not (Test-Path (Join-Path $app.DirectoryName $f))) { throw "$f was not installed" }
+          }
+          $env:RPHOTOS_APP = $app.FullName
+          npm run test:app
+          exit $LASTEXITCODE
+      - name: The portable file opens a picture
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $portable = (Get-Item dist/Recon-Photos-Portable-*.exe).FullName
+          $picture = (Get-Item test/pictures/a.jpg).FullName
+          $run = Start-Process $portable -ArgumentList '--smoke', "`"$picture`"" -Wait -PassThru
+          if ($run.ExitCode -ne 0) { throw "the portable file said $($run.ExitCode)" }
+      # So the licences named in THIRD_PARTY_NOTICES.md can be read from what the build really used.
+      - name: Show the installer tool's own licence
+        shell: pwsh
+        run: Get-ChildItem "$env:LOCALAPPDATA/electron-builder/Cache" -Recurse -Filter 'COPYING' -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName; Get-Content $_.FullName }

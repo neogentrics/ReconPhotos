@@ -12,6 +12,7 @@ const { pictures, EXTENSIONS } = require('./folder');
 
 const PAGE = path.join(__dirname, '..', 'renderer', 'index.html');
 const SHARED = path.join(__dirname, '..', 'renderer', 'shared', 'theme');
+const SMOKE = process.argv.includes('--smoke');
 
 app.commandLine.appendSwitch('host-resolver-rules', 'MAP * ~NOTFOUND');
 
@@ -85,7 +86,7 @@ async function show() {
   try { result = await read(file); } catch (err) {
     result = { problem: err.code === 'ENOENT' ? 'The file is no longer there.' : err.code === 'EACCES' || err.code === 'EPERM' ? 'You don’t have permission to read this file.' : 'The file can’t be read.' };
   }
-  if (mine !== turn) return;
+  if (mine !== turn || !win) return;
   win.setTitle(`${name} – Recon Photos`);
   if (result.problem) {
     win.webContents.send('problem', { ...where, message: result.problem });
@@ -134,15 +135,37 @@ function createWindow() {
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (event) => event.preventDefault());
   win.webContents.on('page-title-updated', (event) => event.preventDefault());
+  // Nothing may still be watching a window that has gone: touching it throws, and the app would not quit.
+  win.on('closed', () => {
+    stopGuard();
+    turn += 1;       // a file still being read is dropped
+    ready = false;
+    win = null;
+  });
   win.on('enter-full-screen', () => win.webContents.send('full-screen', true));
   win.on('leave-full-screen', () => win.webContents.send('full-screen', false));
   win.webContents.on('render-process-gone', () => {
     stopGuard();
     ready = false;
     lost ||= { name: path.basename(list.files[list.index] || ''), message: 'This picture made the viewer stop. The rest of the app is fine.' };
-    setImmediate(() => win.loadFile(PAGE));
+    setImmediate(() => win?.loadFile(PAGE));
   });
   win.loadFile(PAGE);
+  if (SMOKE) smoke();
+}
+
+/** --smoke, for the build tests: leave with 0 once the page is up and any picture named has been shown, 1 if not. */
+function smoke() {
+  const wanted = waiting ? 'picture' : '';
+  win.webContents.once('did-finish-load', async () => {
+    const ok = await win.webContents.executeJavaScript(`new Promise((done) => {
+      const root = document.documentElement.dataset;
+      const check = () => (root.ready === '1' && (root.shown || '') === '${wanted}' ? done(true) : setTimeout(check, 50));
+      check();
+      setTimeout(() => done(false), 30000);
+    })`);
+    app.exit(ok ? 0 : 1);
+  });
 }
 
 function start() {
