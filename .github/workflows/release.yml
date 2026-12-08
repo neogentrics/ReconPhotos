@@ -1,0 +1,42 @@
+name: Draft a release
+
+# Publishes nothing. A tag or a run by hand makes a DRAFT release, which only the repository's own people can see;
+# publishing it is a button the owner presses.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+    with:
+      keep: true
+
+  draft:
+    name: Draft release
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: recon-photos-windows
+          path: dist
+      - name: Create the draft, with exactly the files tested above
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "$tag" ]; then echo "the tag and package.json disagree"; exit 1; fi
+          if gh release view "$tag" >/dev/null 2>&1; then echo "a release or draft for $tag is already there"; exit 1; fi
+          (cd dist && sha256sum *.exe > SHA256SUMS.txt)
+          pre=""; case "$tag" in *-*) pre="--prerelease";; esac
+          gh release create "$tag" dist/*.exe dist/SHA256SUMS.txt --draft $pre --target "$GITHUB_SHA" \
+            --title "Recon Photos ${tag#v}" --notes-file "docs/releases/$tag.md"

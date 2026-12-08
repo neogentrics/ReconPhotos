@@ -12,6 +12,7 @@ const { pictures, EXTENSIONS } = require('./folder');
 
 const PAGE = path.join(__dirname, '..', 'renderer', 'index.html');
 const SHARED = path.join(__dirname, '..', 'renderer', 'shared', 'theme');
+const SMOKE = process.argv.includes('--smoke');
 
 app.commandLine.appendSwitch('host-resolver-rules', 'MAP * ~NOTFOUND');
 
@@ -143,6 +144,21 @@ function createWindow() {
     setImmediate(() => win.loadFile(PAGE));
   });
   win.loadFile(PAGE);
+  if (SMOKE) smoke();
+}
+
+/** --smoke, for the build tests: leave with 0 once the page is up and any picture named has been shown, 1 if not. */
+function smoke() {
+  const wanted = waiting ? 'picture' : '';
+  win.webContents.once('did-finish-load', async () => {
+    const ok = await win.webContents.executeJavaScript(`new Promise((done) => {
+      const root = document.documentElement.dataset;
+      const check = () => (root.ready === '1' && (root.shown || '') === '${wanted}' ? done(true) : setTimeout(check, 50));
+      check();
+      setTimeout(() => done(false), 30000);
+    })`);
+    app.exit(ok ? 0 : 1);
+  });
 }
 
 function start() {

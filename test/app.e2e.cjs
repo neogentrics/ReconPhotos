@@ -2,6 +2,7 @@
 // Drives the real app: every format, stepping, zoom and rotation, drag and drop, the limits, and that nothing goes out.
 // Needs a display. Where Electron's sandbox helper is not set up (the devbox), RPHOTOS_TEST_NO_SANDBOX=1 runs the tests
 // without the sandbox. Such a run proves nothing about the sandbox. The app and npm start never turn it off.
+// RPHOTOS_APP=<path to a built or installed app> runs the same tests against that instead of the source.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -11,6 +12,8 @@ const path = require('node:path');
 const { _electron } = require('playwright-core');
 
 const ROOT = path.join(__dirname, '..');
+const BUILT = process.env.RPHOTOS_APP;
+const NO_SANDBOX = process.env.RPHOTOS_TEST_NO_SANDBOX === '1';
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'rp-app-'));
 const folder = path.join(tmp, 'pictures');
 fs.cpSync(path.join(__dirname, 'pictures'), folder, { recursive: true });
@@ -19,10 +22,10 @@ test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 async function launch(t, file, env = {}, wait = true) {
   const clean = { ...process.env, ...env };
   delete clean.ELECTRON_RUN_AS_NODE;
-  const sandbox = process.env.RPHOTOS_TEST_NO_SANDBOX === '1' ? ['--no-sandbox'] : [];
+  const sandbox = NO_SANDBOX ? ['--no-sandbox'] : [];
   const app = await _electron.launch({
-    executablePath: require('electron'),
-    args: [...sandbox, `--user-data-dir=${fs.mkdtempSync(path.join(tmp, 'user-'))}`, ROOT, ...(file ? [file] : [])],
+    executablePath: BUILT || require('electron'),
+    args: [...sandbox, `--user-data-dir=${fs.mkdtempSync(path.join(tmp, 'user-'))}`, ...(BUILT ? [] : [ROOT]), ...(file ? [file] : [])],
     env: clean,
   });
   t.after(() => app.close());
@@ -92,7 +95,7 @@ test('a dropped file opens, and a second launch’s file would too', async (t) =
   const data = { items: [], files: [path.join(folder, 'b.png')], dragOperationsMask: 1 };
   for (const type of ['dragEnter', 'dragOver', 'drop']) await cdp.send('Input.dispatchDragEvent', { type, x: 300, y: 300, data });
   await until(page, 'b.png');
-  await app.evaluate(({ app: a }, [root, file]) => a.emit('second-instance', {}, ['electron', root, file], root), [ROOT, path.join(folder, 'd.webp')]);
+  await app.evaluate(({ app: a }, [root, file]) => a.emit('second-instance', {}, root ? ['electron', root, file] : ['app', file], root || '.'), [BUILT ? null : ROOT, path.join(folder, 'd.webp')]);
   await until(page, 'd.webp');
 });
 
@@ -203,4 +206,32 @@ test('the shared themes, light and dark, are picked and remembered', async (t) =
   const user = await app.evaluate(({ app: a }) => a.getPath('userData'));
   await page.waitForTimeout(200);
   assert.strictEqual(JSON.parse(fs.readFileSync(path.join(user, 'settings.json'), 'utf8')).theme, 'dark');
+});
+
+// Asked of the system and of Electron, not of our own settings. Linux: the viewing process is under a seccomp filter.
+// Windows and macOS: Electron reports each process as sandboxed or not, and on Windows its integrity level.
+test('the viewing process is in the sandbox', { skip: NO_SANDBOX && 'run without the sandbox' }, async (t) => {
+  const { app, page } = await launch(t, path.join(folder, 'a.jpg'));
+  await until(page, 'a.jpg');
+  const seen = await app.evaluate(({ app: a, BrowserWindow }) => {
+    const pid = BrowserWindow.getAllWindows()[0].webContents.getOSProcessId();
+    const m = a.getAppMetrics().find((x) => x.pid === pid);
+    return { pid, type: m.type, sandboxed: m.sandboxed, integrityLevel: m.integrityLevel, switchedOff: a.commandLine.hasSwitch('no-sandbox') };
+  });
+  if (process.platform === 'linux') seen.seccomp = /^Seccomp:\s*(\d)/m.exec(fs.readFileSync(`/proc/${seen.pid}/status`, 'utf8'))[1];
+  t.diagnostic(`sandbox on ${process.platform}${BUILT ? ' (installed app)' : ''}: ${JSON.stringify({ ...seen, pid: undefined })}`);
+  assert.strictEqual(seen.switchedOff, false);
+  if (process.platform === 'linux') assert.strictEqual(seen.seccomp, '2');
+  else assert.strictEqual(seen.sandboxed, true);
+  if (process.platform === 'win32') assert.ok(['untrusted', 'low'].includes(seen.integrityLevel), seen.integrityLevel);
+});
+
+// A crash made on purpose: no real picture that crashes the engine is in the test set.
+test('after the viewing process crashes the app says so and opens the next picture', async (t) => {
+  const { app, page } = await launch(t, path.join(folder, 'a.jpg'));
+  await until(page, 'a.jpg');
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.forcefullyCrashRenderer());
+  assert.match((await recovered(app, 'a.jpg', 'problem')).message, /made the viewer stop/);
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.executeJavaScript("document.getElementById('next').click()"));
+  await recovered(app, 'b.png', 'picture');
 });
