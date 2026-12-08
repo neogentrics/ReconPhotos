@@ -86,7 +86,7 @@ async function show() {
   try { result = await read(file); } catch (err) {
     result = { problem: err.code === 'ENOENT' ? 'The file is no longer there.' : err.code === 'EACCES' || err.code === 'EPERM' ? 'You don’t have permission to read this file.' : 'The file can’t be read.' };
   }
-  if (mine !== turn) return;
+  if (mine !== turn || !win) return;
   win.setTitle(`${name} – Recon Photos`);
   if (result.problem) {
     win.webContents.send('problem', { ...where, message: result.problem });
@@ -135,13 +135,20 @@ function createWindow() {
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (event) => event.preventDefault());
   win.webContents.on('page-title-updated', (event) => event.preventDefault());
+  // Nothing may still be watching a window that has gone: touching it throws, and the app would not quit.
+  win.on('closed', () => {
+    stopGuard();
+    turn += 1;       // a file still being read is dropped
+    ready = false;
+    win = null;
+  });
   win.on('enter-full-screen', () => win.webContents.send('full-screen', true));
   win.on('leave-full-screen', () => win.webContents.send('full-screen', false));
   win.webContents.on('render-process-gone', () => {
     stopGuard();
     ready = false;
     lost ||= { name: path.basename(list.files[list.index] || ''), message: 'This picture made the viewer stop. The rest of the app is fine.' };
-    setImmediate(() => win.loadFile(PAGE));
+    setImmediate(() => win?.loadFile(PAGE));
   });
   win.loadFile(PAGE);
   if (SMOKE) smoke();

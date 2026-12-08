@@ -6,16 +6,9 @@ on:
   pull_request:
   workflow_dispatch:
   workflow_call:        # release.yml runs all of this before it drafts a release
-    inputs:
-      keep:
-        type: boolean
-        default: false
 
 permissions:
   contents: read
-
-env:
-  DEBUG: pw:api        # temporary
 
 jobs:
   # No job here turns the sandbox off.
@@ -63,6 +56,14 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run dist:win
+      # Kept before any test of them, so they can be tried even when a test fails. The job still fails then, and
+      # release.yml drafts nothing unless every job passed.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recon-photos-windows
+          path: dist/*.exe
+          if-no-files-found: error
+          retention-days: 14
       # Installed the way a person installs it, then used by the same tests as the app run from source.
       - name: The installer installs, and the installed app works with the sandbox on
         shell: pwsh
@@ -91,11 +92,3 @@ jobs:
       - name: Show the installer tool's own licence
         shell: pwsh
         run: Get-ChildItem "$env:LOCALAPPDATA/electron-builder/Cache" -Recurse -Filter 'COPYING' -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName; Get-Content $_.FullName }
-      # Kept only for a run by hand or a release.
-      - uses: actions/upload-artifact@v4
-        if: github.event_name == 'workflow_dispatch' || inputs.keep
-        with:
-          name: recon-photos-windows
-          path: dist/*.exe
-          if-no-files-found: error
-          retention-days: 14

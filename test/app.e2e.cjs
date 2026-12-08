@@ -30,12 +30,14 @@ async function launch(t, file, env = {}, wait = true) {
     // Without this, Playwright itself adds --no-sandbox on Linux.
     chromiumSandbox: !NO_SANDBOX,
   });
-  // An app that will not close is ended, so one fault can't hang the whole run.
+  // An app that will not close fails the test, and is ended so that it can't hang the whole run.
   t.after(async () => {
     const child = app.process();
-    const stuck = setTimeout(() => child.kill('SIGKILL'), 10000);
+    let hung = false;
+    const stuck = setTimeout(() => { hung = true; child.kill('SIGKILL'); }, 20000);
     await app.close();
     clearTimeout(stuck);
+    assert.ok(!hung, 'the app did not close within 20 seconds');
   });
   const page = await app.firstWindow();
   if (wait) await page.waitForSelector('html[data-ready="1"]');
@@ -242,4 +244,22 @@ test('after the viewing process crashes the app says so and opens the next pictu
   assert.match((await recovered(app, 'a.jpg', 'problem')).message, /made the viewer stop/);
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.executeJavaScript("document.getElementById('next').click()"));
   await recovered(app, 'b.png', 'picture');
+});
+
+// The memory watch once outlived the window and threw while the app was quitting, which left it running behind an error box.
+test('closing the window with a picture open leaves nothing running that touches it', async (t) => {
+  const { app, page } = await launch(t, path.join(folder, 'a.jpg'));
+  await until(page, 'a.jpg');
+  const errors = await app.evaluate(async ({ app: a, BrowserWindow }) => {
+    const seen = [];
+    const note = (err) => seen.push(err.message);
+    process.on('uncaughtException', note);
+    a.removeAllListeners('window-all-closed');     // stay up, to see what happens after the window has gone
+    a.on('window-all-closed', () => {});
+    BrowserWindow.getAllWindows()[0].destroy();
+    await new Promise((done) => setTimeout(done, 1000));
+    process.off('uncaughtException', note);
+    return seen;
+  });
+  assert.deepStrictEqual(errors, []);
 });

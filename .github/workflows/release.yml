@@ -13,8 +13,6 @@ permissions:
 jobs:
   checks:
     uses: ./.github/workflows/ci.yml
-    with:
-      keep: true
 
   draft:
     name: Draft release
