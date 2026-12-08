@@ -1,6 +1,6 @@
 # The owner's decisions
 
-Asked and answered 7 December 2026; only the icon is still open. Each has six choices: A to D are real, **E** is "something else, and I'll say what", **F** is "none of these / leave it for now". The recommended choice is marked. Reasons are in the [design note](design-note.md).
+Asked and answered 7 December 2026; all eight are answered. Each has six choices: A to D are real, **E** is "something else, and I'll say what", **F** is "none of these / leave it for now". The recommended choice is marked. Reasons are in the [design note](design-note.md).
 
 ## 1. What is it built with?
 **Answer: A.**
@@ -57,7 +57,7 @@ Asked and answered 7 December 2026; only the icon is still open. Each has six ch
 - **F. None.**
 
 ## 7. The icon
-**Answer: still open. He likes D, then C or A, and not B. Recommendation now: D, redrawn with the lamp as the only light.**
+**Answer: D, 7 December 2026.** Saved as `build/icon.svg` and `build/icon.png`.
 Drawings are in [brand/icon-options](brand/icon-options/), side by side in `sheet.png`.
 - **A. One photo print: mountains under a gold moon.** Reads clearly even when tiny.
 - **B. A fan of three prints.** Says "many kinds of picture".
