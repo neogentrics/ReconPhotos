@@ -8,7 +8,8 @@ const { app, BrowserWindow, dialog, ipcMain, Menu, session } = require('electron
 const fs = require('node:fs');
 const path = require('node:path');
 const { sniff, refusal, LIMITS } = require('./sniff');
-const { pictures, EXTENSIONS } = require('./folder');
+const { pictures, OPENS, NOT_YET, SUPPORTED } = require('./folder');
+const { menuTemplate } = require('./menu');
 
 const PAGE = path.join(__dirname, '..', 'renderer', 'index.html');
 const SHARED = path.join(__dirname, '..', 'renderer', 'shared', 'theme');
@@ -116,7 +117,7 @@ function fileArgument(argv, cwd) {
 async function choose() {
   const picked = await dialog.showOpenDialog(win, {
     properties: ['openFile'],
-    filters: [{ name: 'Pictures', extensions: EXTENSIONS }, { name: 'All files', extensions: ['*'] }],
+    filters: [{ name: 'Pictures', extensions: SUPPORTED }, { name: 'All files', extensions: ['*'] }],
   });
   if (!picked.canceled && picked.filePaths[0]) await open(picked.filePaths[0]);
 }
@@ -131,7 +132,6 @@ function createWindow() {
     icon: path.join(__dirname, '..', '..', 'build', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false },
   });
-  win.setMenuBarVisibility(false);
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (event) => event.preventDefault());
   win.webContents.on('page-title-updated', (event) => event.preventDefault());
@@ -142,8 +142,13 @@ function createWindow() {
     ready = false;
     win = null;
   });
-  win.on('enter-full-screen', () => win.webContents.send('full-screen', true));
-  win.on('leave-full-screen', () => win.webContents.send('full-screen', false));
+  // Full screen is for the picture: the menu bar goes too, and comes back.
+  for (const [event, on] of [['enter-full-screen', true], ['leave-full-screen', false]]) {
+    win.on(event, () => {
+      win.setMenuBarVisibility(!on);
+      win.webContents.send('full-screen', on);
+    });
+  }
   win.webContents.on('render-process-gone', () => {
     stopGuard();
     ready = false;
@@ -175,11 +180,22 @@ function start() {
   });
   session.defaultSession.setSpellCheckerEnabled(false);
   session.defaultSession.setPermissionRequestHandler((contents, permission, done) => done(false));
-  Menu.setApplicationMenu(process.platform === 'darwin' ? Menu.buildFromTemplate([{ role: 'appMenu' }]) : null);
+  const version = app.getVersion();
+  Menu.setApplicationMenu(Menu.buildFromTemplate(menuTemplate({
+    send: (command) => win?.webContents.send('menu', command),
+    about: () => win && dialog.showMessageBox(win, {
+      type: 'info',
+      title: 'About Recon Photos',
+      message: `Recon Photos ${version}`,
+      detail: 'A picture viewer that works on your own computer and sends nothing anywhere.\nBy the Recon Towers Dev Department.',
+    }),
+    version,
+    mac: process.platform === 'darwin',
+  })));
 
   ipcMain.handle('ready', () => {
     ready = true;
-    const state = { themes: JSON.parse(fs.readFileSync(path.join(SHARED, 'themes.json'), 'utf8')), settings: readSettings(), fullScreen: win.isFullScreen() };
+    const state = { themes: JSON.parse(fs.readFileSync(path.join(SHARED, 'themes.json'), 'utf8')), settings: readSettings(), fullScreen: win.isFullScreen(), types: { opens: OPENS, notYet: NOT_YET } };
     setImmediate(() => {
       if (lost) {
         win.webContents.send('problem', { ...lost, index: list.index, count: list.files.length });

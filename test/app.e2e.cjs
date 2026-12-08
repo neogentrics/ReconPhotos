@@ -263,3 +263,51 @@ test('closing the window with a picture open leaves nothing running that touches
   });
   assert.deepStrictEqual(errors, []);
 });
+
+const choose = (app, id) => app.evaluate(({ Menu }, item) => Menu.getApplicationMenu().getMenuItemById(item).click(), id);
+
+test('the menu bar is there, and its commands do what the buttons do', async (t) => {
+  const { app, page } = await launch(t, path.join(folder, 'a.jpg'));
+  await until(page, 'a.jpg');
+  const menu = await app.evaluate(({ Menu, BrowserWindow }) => ({
+    top: Menu.getApplicationMenu().items.map((i) => i.label.replace('&', '')),
+    visible: BrowserWindow.getAllWindows()[0].isMenuBarVisible(),
+  }));
+  const mac = process.platform === 'darwin';
+  assert.deepStrictEqual(menu.top, [...(mac ? ['Recon Photos'] : []), 'File', 'View', 'Go', 'Help']);
+  if (!mac) assert.ok(menu.visible);
+  await choose(app, 'zoom-in');
+  await page.waitForFunction(() => document.getElementById('zoom').textContent === '125%');
+  await choose(app, 'rotate-right');
+  await page.waitForFunction(() => document.querySelector('#stage img').style.transform.includes('rotate(90deg)'));
+  await choose(app, 'next');
+  await until(page, 'b.png');
+  await choose(app, 'previous');
+  await until(page, 'a.jpg');
+  // One press, one step: the menu shows the key but does not act on it a second time.
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(500);
+  assert.strictEqual((await state(page)).name, 'b.png');
+  await choose(app, 'full');
+  await page.waitForSelector('body.full');
+  if (!mac) assert.strictEqual(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isMenuBarVisible()), false);
+  await choose(app, 'full');
+  await page.waitForSelector('body:not(.full)');
+});
+
+test('Help lists the file types, and About gives the version', async (t) => {
+  const { app, page } = await launch(t);
+  assert.match(await page.textContent('#message-types'), /^Opens JPEG, PNG, .*SVG\.$/);
+  await choose(app, 'types');
+  await page.waitForSelector('#types[open]');
+  const listed = await page.textContent('#types');
+  for (const name of fs.readdirSync(folder)) assert.ok(listed.includes(path.extname(name)), `${name} is not listed`);
+  assert.match(listed, /Not yet:.*HEIC/s);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#types:not([open])', { state: 'attached' });
+  const about = await app.evaluate(({ dialog, Menu }) => new Promise((done) => {
+    dialog.showMessageBox = async (win, options) => { done(options.message); return { response: 0 }; };
+    Menu.getApplicationMenu().getMenuItemById('about').click();
+  }));
+  assert.strictEqual(about, `Recon Photos ${require('../package.json').version}`);
+});

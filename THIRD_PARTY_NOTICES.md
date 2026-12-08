@@ -1,6 +1,6 @@
 # Third-party notices
 
-Recon Photos is proprietary (see [LICENSE](LICENSE)). It includes open-source components, each under its own licence. This list is kept in step with every library that ships, with the licence read from the package itself. **Nothing here is GPL or AGPL.** No HEVC decoder is included.
+Recon Photos is proprietary (see [LICENSE](LICENSE)). It includes open-source components, each under its own licence. This list is kept in step with every library that ships, with the licence read from the package itself, or for the installer's parts from each project's own page. **Nothing here is GPL or AGPL.** No HEVC decoder is included.
 
 ## In the app (7 December 2026)
 
@@ -12,11 +12,43 @@ Recon Photos is proprietary (see [LICENSE](LICENSE)). It includes open-source co
 
 ## In the Windows installer and portable file
 
-| Component | Licence | Used for |
+Read on 7 December 2026 from the pages linked. Which parts go in follows from electron-builder 26.18.0's installer scripts and our settings; the built files were not unpacked to confirm it.
+
+| Component | Licence, as its source states it | Used for |
 |---|---|---|
-| NSIS | zlib/libpng; its LZMA module is CPL 1.0 with a linking exception. **Check**: as recorded for Recon Calculator; the files this build downloaded showed no NSIS licence | The installer and the portable file's wrapper |
-| NSIS plug-ins that electron-builder adds (nsis7z, StdUtils, UAC, WinShell, nsProcess, SpiderBanner) | **Check**: no licence files in the download. As we understand it, nsis7z and StdUtils are LGPL and the others zlib-style; none GPL or AGPL | Unpacking and installing |
-| `elevate.exe`, added by electron-builder | **Check**: no licence file in the download | Not used: the installer is per person and never asks for administrator rights |
+| [NSIS](https://nsis.sourceforge.io/License) | zlib/libpng. Its LZMA module is CPL 1.0, with an exception that lets other code link to it | The installer and the portable file's wrapper |
+| [Nsis7z](https://nsis.sourceforge.io/Nsis7z_plug-in) plug-in, by Nik Medved | "follows 7-Zip source code license": [LGPL 2.1 or later](https://www.7-zip.org/license.txt) for most of it, parts BSD. Based on 7-Zip, (C) Igor Pavlov | Unpacking the app |
+| [StdUtils](https://github.com/lordmulder/stdutils) plug-in, (C) LoRd_MuldeR | LGPL 2.1 or later | Installer and portable file helpers |
+| [UAC](https://nsis.sourceforge.io/UAC_plug-in) plug-in, by Anders | zlib | Installer |
+| [WinShell](https://nsis.sourceforge.io/WinShell_plug-in) plug-in, by Anders | "Freeware". Its page gives no further licence text | Shortcuts |
+| [elevate 1.3.0](https://code.kliu.org/misc/elevate/), (c) Kai Liu | BSD 2-clause (text below), as recorded in [electron-builder's build script](https://github.com/electron-userland/electron-builder-binaries/blob/master/packages/nsis/assets/nsis-elevate.sh) | In the portable file only, and never run. 0.1.0-alpha.1 has it in the installer too |
+
+The LGPL's text ships with the installed app as `LGPL-2.1.txt` ([here](docs/licences/LGPL-2.1.txt)). The LGPL parts are used unchanged; their source is at the links above.
+
+The nsProcess and SpiderBanner plug-ins state no licence. Our installer does not call them (SpiderBanner is for one-click installers only), so they are not packed.
+
+### elevate
+
+```
+Copyright (c) 2011, Kai Liu
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the
+following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following
+   disclaimer.
+2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following
+   disclaimer in the documentation and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES,
+INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
 
 ## Used to test and build, not shipped in the app
 

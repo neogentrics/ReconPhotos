@@ -22,6 +22,7 @@ function where(p) {
 function say(title, text) {
   $('message-title').textContent = title;
   $('message-text').textContent = text;
+  $('message-types').hidden = true;
   $('message').hidden = false;
 }
 
@@ -151,12 +152,33 @@ const BUTTONS = {
 };
 for (const [id, act] of Object.entries(BUTTONS)) $(id).addEventListener('click', act);
 
+/** The list of kinds, from the app's own table, and a line of it on the empty window. */
+function setUpTypes({ opens, notYet }) {
+  for (const [id, list] of [['types-opens', opens], ['types-not-yet', notYet]]) {
+    $(id).replaceChildren(...list.map(([name, extensions]) => {
+      const li = document.createElement('li');
+      li.textContent = `${name}: ${extensions.map((x) => `.${x}`).join(' ')}`;
+      return li;
+    }));
+  }
+  $('message-types').textContent = `Opens ${opens.map(([name]) => name.split(',')[0]).join(', ')}.`;
+}
+$('types-close').addEventListener('click', () => $('types').close());
+
+/** A menu command: the same as its button. */
+function onMenu(command) {
+  if (command === 'types') { if (!$('types').open) $('types').showModal(); return; }
+  $('types').close();
+  BUTTONS[command]?.();
+}
+
 const KEYS = {
   ArrowLeft: 'previous', ArrowRight: 'next', PageUp: 'previous', PageDown: 'next', '+': 'zoom-in', '=': 'zoom-in', '-': 'zoom-out',
   0: 'fit', 1: 'actual', r: 'rotate-right', R: 'rotate-left', f: 'full', F11: 'full',
 };
 document.addEventListener('keydown', (event) => {
-  if (event.target.tagName === 'SELECT') return;
+  if (event.key === 'F1') { event.preventDefault(); onMenu('types'); return; }
+  if (event.target.tagName === 'SELECT' || $('types').open) return;
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'o') { event.preventDefault(); BUTTONS.open(); return; }
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   if (event.key === 'Escape' && isFull) { window.photos.fullScreen(false); return; }
@@ -195,7 +217,9 @@ new ResizeObserver(draw).observe(stage);
 window.photos.onPicture(picture);
 window.photos.onProblem(problem);
 window.photos.onFullScreen(fullScreen);
-window.photos.ready().then(({ themes, settings, fullScreen: on }) => {
+window.photos.onMenu(onMenu);
+window.photos.ready().then(({ themes, settings, fullScreen: on, types }) => {
+  setUpTypes(types);
   setUpLooks(themes, settings);
   fullScreen(on);
   document.documentElement.dataset.ready = '1';

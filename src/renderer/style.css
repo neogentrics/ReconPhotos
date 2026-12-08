@@ -28,6 +28,10 @@ body {
 .message { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(30em, 80%); padding: 16px 20px; text-align: center; background: var(--page); color: var(--text); border-radius: var(--radius); }
 .message h2 { margin: 0 0 8px; font-size: 1.15em; }
 .message p { margin: 0; }
+.message #message-types { margin-top: 10px; font-size: .9em; }
+#types { width: min(28em, 90%); max-height: 85vh; padding: 16px 20px; background: var(--page); color: var(--text); border: 1px solid var(--rule-strong); border-radius: var(--radius); }
+#types h2 { margin: 0 0 8px; font-size: 1.15em; }
+#types ul { margin: 4px 0 10px; }
 
 .status { padding-block: 4px; gap: 16px; min-height: 1.5em; font-size: .9em; }
 #name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; max-width: 50%; }
