@@ -1,6 +1,6 @@
 # Recon Photos design note
 
-Written 7 December 2026. Planning only: no app code exists. Questions for the owner are in [decisions.md](decisions.md); versions are in [ROADMAP.md](../ROADMAP.md).
+Written 7 December 2026. The v0.2 viewer is being built. Questions for the owner are in [decisions.md](decisions.md); versions are in [ROADMAP.md](../ROADMAP.md).
 
 ## What it is
 

@@ -8,27 +8,27 @@ Marks: `[ ]` planned, `[~]` being built, `[x]` done, `[?]` proposed and not yet 
 Status: being built
 Goal: Measure before building. Nothing is released.
 
-- [~] Test which formats the app's own engine (Chromium) opens on Windows, macOS and Linux, JPEG XL included (Windows done)
-- [~] Test HEIC through the computer's own HEVC decoder on all three systems (Windows: one HEVC frame decodes)
+- [~] Test which formats the app's own engine (Chromium) opens on Windows, macOS and Linux, JPEG XL included (Windows and Linux done)
+- [~] Test HEIC through the computer's own HEVC decoder on all three systems (Windows: one HEVC frame decodes; Linux test machine, which has no GPU: it does not)
 - [ ] Build the add-on decoders to WebAssembly and measure size and speed
-- [ ] Prove the sandbox: a crashing or looping picture cannot take the app down or reach the network
-- [ ] Collect test pictures we are allowed to keep, including broken and hostile ones
+- [~] Prove the sandbox: a crashing or looping picture cannot take the app down or reach the network (looping and network tested on Linux with the sandbox off; the sandbox itself is unproven there)
+- [~] Collect test pictures we are allowed to keep, including broken and hostile ones (small ones of our own so far)
 
 ## v0.2 | Alpha: the safe viewer
-Status: planned
-Goal: Open the everyday pictures, safely.
+Status: being built
+Goal: Open the everyday pictures, safely. Ticked items are proven by tests run on Linux; Windows and macOS are not yet run.
 
-- [ ] Open JPEG, PNG, animated PNG, GIF, WebP, AVIF, BMP, ICO, CUR and SVG
-- [ ] Open JPEG XL
-- [ ] Open by double-click, drag and drop, or the Open button
-- [ ] Next and previous picture in the same folder
-- [ ] Zoom, pan, fit to window, actual size, full screen
-- [ ] Rotate the view (the file is not changed)
-- [ ] Tell the format from the file's contents, not its name
-- [ ] Size, memory and time limits on every picture
-- [ ] No network access from the viewing window
-- [ ] A plain message when a picture can't be opened, saying why
-- [ ] Shared Recon looks from recon-theme, light and dark
+- [x] Open JPEG, PNG, animated PNG, GIF, WebP, AVIF, BMP, ICO, CUR and SVG
+- [x] Open JPEG XL
+- [~] Open by double-click, drag and drop, or the Open button (drag and drop and Open tested; double-click needs an installer and a real desktop)
+- [x] Next and previous picture in the same folder
+- [x] Zoom, pan, fit to window, actual size, full screen
+- [x] Rotate the view (the file is not changed)
+- [x] Tell the format from the file's contents, not its name
+- [x] Size, memory and time limits on every picture
+- [x] No network access from the viewing window
+- [x] A plain message when a picture can't be opened, saying why
+- [x] Shared Recon looks from recon-theme, light and dark
 
 ## v0.3 | Beta: the new formats
 Status: planned

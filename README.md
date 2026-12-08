@@ -2,7 +2,9 @@
 
 One safe picture viewer for Windows, macOS and Linux, for every common and new photo type. Offline, no telemetry.
 
-**Status: planning.** There is no app and no download yet.
+**Status: alpha being built.** The safe viewer runs from source and has been tested on Linux only. There is no download yet.
+
+To run it: `npm ci`, then `npm start`. Tests: `npm test`, and `npm run test:app` (needs a display).
 
 - [Roadmap](ROADMAP.md): every version and feature
 - [Design note](docs/design-note.md): how it works, formats, licences, safety

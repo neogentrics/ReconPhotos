@@ -1,0 +1,202 @@
+'use strict';
+// The viewing window: shows the bytes it is handed as a picture, and nothing else. A picture is only ever an <img>, so an
+// SVG's scripts and outside links never run. File names are untrusted text and go in with textContent.
+const $ = (id) => document.getElementById(id);
+const stage = $('stage');
+const view = { img: null, url: null, width: 0, height: 0, scale: 1, x: 0, y: 0, turn: 0, fitted: true, id: 0 };
+const MAX_SCALE = 32;
+
+function clear() {
+  view.img?.remove();
+  if (view.url) URL.revokeObjectURL(view.url);
+  Object.assign(view, { img: null, url: null, x: 0, y: 0, turn: 0, fitted: true });
+  for (const id of ['facts', 'zoom']) $(id).textContent = '';
+  delete document.documentElement.dataset.shown;
+}
+
+function where(p) {
+  $('name').textContent = p.name;
+  $('position').textContent = p.count > 0 ? `${p.index + 1} of ${p.count}` : '';
+}
+
+function say(title, text) {
+  $('message-title').textContent = title;
+  $('message-text').textContent = text;
+  $('message').hidden = false;
+}
+
+function problem(p) {
+  view.id += 1;
+  clear();
+  where(p);
+  say('This picture can’t be opened', p.message);
+  document.documentElement.dataset.shown = 'problem';
+}
+
+const sideways = () => view.turn % 180 !== 0;
+
+/** The scale that shows the whole picture, never making a small one bigger than actual size. */
+function fitScale() {
+  const w = sideways() ? view.height : view.width;
+  const h = sideways() ? view.width : view.height;
+  return Math.min(stage.clientWidth / w, stage.clientHeight / h, 1 / window.devicePixelRatio);
+}
+
+function draw() {
+  if (!view.img) return;
+  if (view.fitted) Object.assign(view, { scale: fitScale(), x: 0, y: 0 });
+  // The picture can't be dragged out of sight.
+  const w = (sideways() ? view.height : view.width) * view.scale;
+  const h = (sideways() ? view.width : view.height) * view.scale;
+  const room = (size, space) => Math.max(0, (size - space) / 2);
+  view.x = Math.max(-room(w, stage.clientWidth), Math.min(room(w, stage.clientWidth), view.x));
+  view.y = Math.max(-room(h, stage.clientHeight), Math.min(room(h, stage.clientHeight), view.y));
+  view.img.style.transform = `translate(-50%, -50%) translate(${view.x}px, ${view.y}px) rotate(${view.turn}deg) scale(${view.scale})`;
+  view.img.classList.toggle('pixels', view.scale * window.devicePixelRatio >= 4);
+  stage.classList.toggle('movable', w > stage.clientWidth || h > stage.clientHeight);
+  $('zoom').textContent = `${Math.round(view.scale * window.devicePixelRatio * 100)}%`;
+}
+
+/** Zoom by a factor, keeping the point under (px, py), measured from the middle of the stage, where it is. */
+function zoom(factor, px = 0, py = 0) {
+  if (!view.img) return;
+  const next = Math.max(Math.min(fitScale(), 0.05), Math.min(MAX_SCALE, view.scale * factor));
+  const ratio = next / view.scale;
+  Object.assign(view, { x: px - (px - view.x) * ratio, y: py - (py - view.y) * ratio, scale: next, fitted: false });
+  draw();
+}
+
+function fit() { view.fitted = true; draw(); }
+function actual() { Object.assign(view, { scale: 1 / window.devicePixelRatio, x: 0, y: 0, fitted: false }); draw(); }
+function rotate(by) { view.turn = (view.turn + by + 360) % 360; Object.assign(view, { x: 0, y: 0 }); draw(); }
+
+async function picture(p) {
+  const id = ++view.id;
+  clear();
+  where(p);
+  $('message').hidden = true;
+  const img = new Image();
+  img.alt = p.name;
+  img.draggable = false;
+  const url = URL.createObjectURL(new Blob([p.bytes], { type: p.mime }));
+  let wrong = null;
+  try {
+    await new Promise((done, failed) => { img.onload = done; img.onerror = failed; img.src = url; });
+    // Checked again with the size the engine found, before the whole picture is decoded.
+    if (img.naturalWidth * img.naturalHeight > p.maxPixels) wrong = `This picture is ${img.naturalWidth} × ${img.naturalHeight} pixels, which is over the safety limit.`;
+    else await img.decode();
+  } catch {
+    wrong = `This ${p.label} file is damaged, or uses something this computer can’t decode.`;
+  }
+  if (id !== view.id) { URL.revokeObjectURL(url); return; }
+  window.photos.shown(p.id);
+  if (wrong) { URL.revokeObjectURL(url); problem({ ...p, message: wrong }); return; }
+  // An SVG may give no size of its own.
+  Object.assign(view, { img, url, width: img.naturalWidth || 800, height: img.naturalHeight || 600 });
+  img.width = view.width;
+  img.height = view.height;
+  stage.append(img);
+  $('facts').textContent = p.format === 'svg' ? p.label : `${p.label}, ${view.width} × ${view.height}`;
+  draw();
+  document.documentElement.dataset.shown = 'picture';
+}
+
+let isFull = false;
+function fullScreen(on) {
+  isFull = on;
+  document.body.classList.toggle('full', on);
+  draw();
+}
+
+function setUpLooks(list, saved) {
+  const picker = $('theme');
+  const lookPicker = $('look');
+  const add = (parent, value, label) => parent.append(new Option(label, value));
+  add(picker, 'auto', 'Auto');
+  for (const group of list.groups) {
+    const box = document.createElement('optgroup');
+    box.label = group.label;
+    for (const t of list.themes.filter((x) => x.group === group.id)) add(box, t.id, t.label);
+    picker.append(box);
+  }
+  const known = list.themes.find((t) => t.id === saved.theme || t.aliases.includes(saved.theme));
+  picker.value = known ? known.id : 'auto';
+  lookPicker.value = ['solid', 'metallic', 'glass'].includes(saved.look) ? saved.look : 'solid';
+  const dark = window.matchMedia('(prefers-color-scheme: dark)');
+  const apply = () => {
+    const theme = list.themes.find((t) => (picker.value === 'auto' ? t.tone === (dark.matches ? 'dark' : 'light') : t.id === picker.value));
+    const root = document.documentElement;
+    root.dataset.theme = theme.id;
+    root.dataset.tone = theme.tone;
+    root.dataset.surface = theme.flat ? 'solid' : lookPicker.value;
+  };
+  const changed = () => { apply(); window.photos.saveSettings({ theme: picker.value, look: lookPicker.value }); };
+  picker.addEventListener('change', changed);
+  lookPicker.addEventListener('change', changed);
+  dark.addEventListener('change', apply);
+  apply();
+}
+
+const BUTTONS = {
+  open: () => window.photos.open(),
+  previous: () => window.photos.step(-1),
+  next: () => window.photos.step(1),
+  'zoom-out': () => zoom(1 / 1.25),
+  'zoom-in': () => zoom(1.25),
+  fit,
+  actual,
+  'rotate-left': () => rotate(-90),
+  'rotate-right': () => rotate(90),
+  full: () => window.photos.fullScreen(!isFull),
+};
+for (const [id, act] of Object.entries(BUTTONS)) $(id).addEventListener('click', act);
+
+const KEYS = {
+  ArrowLeft: 'previous', ArrowRight: 'next', PageUp: 'previous', PageDown: 'next', '+': 'zoom-in', '=': 'zoom-in', '-': 'zoom-out',
+  0: 'fit', 1: 'actual', r: 'rotate-right', R: 'rotate-left', f: 'full', F11: 'full',
+};
+document.addEventListener('keydown', (event) => {
+  if (event.target.tagName === 'SELECT') return;
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'o') { event.preventDefault(); BUTTONS.open(); return; }
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.key === 'Escape' && isFull) { window.photos.fullScreen(false); return; }
+  const act = KEYS[event.key];
+  if (act) { event.preventDefault(); BUTTONS[act](); }
+});
+
+stage.addEventListener('wheel', (event) => {
+  event.preventDefault();
+  const box = stage.getBoundingClientRect();
+  zoom(Math.exp(-event.deltaY * 0.002), event.clientX - box.left - box.width / 2, event.clientY - box.top - box.height / 2);
+}, { passive: false });
+
+let from = null;
+stage.addEventListener('pointerdown', (event) => {
+  if (event.button !== 0 || !view.img) return;
+  from = { x: event.clientX - view.x, y: event.clientY - view.y };
+  stage.setPointerCapture(event.pointerId);
+});
+stage.addEventListener('pointermove', (event) => {
+  if (!from) return;
+  Object.assign(view, { x: event.clientX - from.x, y: event.clientY - from.y, fitted: false });
+  draw();
+});
+for (const type of ['pointerup', 'pointercancel']) stage.addEventListener(type, () => { from = null; });
+
+// A dropped file must be handled here: left alone, the window would try to go to it.
+document.addEventListener('dragover', (event) => event.preventDefault());
+document.addEventListener('drop', (event) => {
+  event.preventDefault();
+  const [file] = event.dataTransfer.files;
+  if (file) window.photos.drop(file);
+});
+
+new ResizeObserver(draw).observe(stage);
+window.photos.onPicture(picture);
+window.photos.onProblem(problem);
+window.photos.onFullScreen(fullScreen);
+window.photos.ready().then(({ themes, settings, fullScreen: on }) => {
+  setUpLooks(themes, settings);
+  fullScreen(on);
+  document.documentElement.dataset.ready = '1';
+});

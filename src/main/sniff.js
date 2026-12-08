@@ -1,0 +1,236 @@
+'use strict';
+// What a file is, told from its contents and never its name, and how big its picture says it is. Only headers are read:
+// nothing is decoded here. Every offset comes from the file, so every read is bounds-checked and every loop moves forward.
+
+const LIMITS = {
+  fileBytes: 256 * 1024 * 1024,
+  pixels: 120e6,               // about 480 MB once decoded
+  side: 65535,
+  frames: 10000,
+  seconds: 20,                 // from handing the picture to the window until it must be on screen
+  memoryMB: 2048,              // the viewing process, watched while a picture is open
+};
+
+const FORMATS = {
+  jpeg: ['JPEG', 'image/jpeg'], png: ['PNG', 'image/png'], apng: ['Animated PNG', 'image/png'], gif: ['GIF', 'image/gif'],
+  webp: ['WebP', 'image/webp'], avif: ['AVIF', 'image/avif'], jxl: ['JPEG XL', 'image/jxl'], bmp: ['BMP', 'image/bmp'],
+  ico: ['Icon (ICO)', 'image/x-icon'], cur: ['Cursor (CUR)', 'image/x-icon'], svg: ['SVG', 'image/svg+xml'],
+  // Recognised so the message can say what they are. No MIME type: they are not opened.
+  heic: ['HEIC/HEIF'], tiff: ['TIFF'], qoi: ['QOI'], psd: ['Photoshop (PSD)'], svgz: ['Compressed SVG'],
+};
+
+const ascii = (b, at, length) => b.toString('latin1', at, at + length);
+
+function png(b) {
+  if (b.length < 24 || ascii(b, 12, 4) !== 'IHDR') return {};
+  const out = { width: b.readUInt32BE(16), height: b.readUInt32BE(20) };
+  for (let at = 8; at + 12 <= b.length; at += 12 + b.readUInt32BE(at)) {
+    const type = ascii(b, at + 4, 4);
+    if (type === 'IDAT') break;
+    if (type === 'acTL') return { ...out, format: 'apng', frames: b.readUInt32BE(at + 8) };
+  }
+  return out;
+}
+
+function gif(b) {
+  if (b.length < 13) return {};
+  let width = b.readUInt16LE(6);
+  let height = b.readUInt16LE(8);
+  let frames = 0;
+  const table = (flags) => (flags & 0x80 ? 3 << ((flags & 7) + 1) : 0);
+  let at = 13 + table(b[10]);
+  const skipBlocks = () => { while (at < b.length && b[at] !== 0) at += b[at] + 1; at += 1; };
+  while (at < b.length) {
+    if (b[at] === 0x21) { at += 2; skipBlocks(); } else if (b[at] === 0x2c && at + 10 <= b.length) {
+      width = Math.max(width, b.readUInt16LE(at + 1) + b.readUInt16LE(at + 5));
+      height = Math.max(height, b.readUInt16LE(at + 3) + b.readUInt16LE(at + 7));
+      frames += 1;
+      at += 10 + table(b[at + 9]) + 1;
+      skipBlocks();
+    } else break;
+  }
+  return { width, height, frames };
+}
+
+function jpeg(b) {
+  for (let at = 2; at + 4 <= b.length;) {
+    if (b[at] !== 0xff) { at += 1; continue; }
+    const marker = b[at + 1];
+    if (marker === 0xff) { at += 1; continue; }
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd9)) { at += 2; continue; }
+    if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
+      return at + 9 <= b.length ? { height: b.readUInt16BE(at + 5), width: b.readUInt16BE(at + 7) } : {};
+    }
+    at += 2 + b.readUInt16BE(at + 2);
+  }
+  return {};
+}
+
+function webp(b) {
+  let size = {};
+  let frames = 0;
+  for (let at = 12; at + 8 <= b.length;) {
+    const type = ascii(b, at, 4);
+    const length = b.readUInt32LE(at + 4);
+    const d = at + 8;
+    if (type === 'ANMF') frames += 1;
+    if (!size.width && d + 10 <= b.length) {
+      if (type === 'VP8X') size = { width: b.readUIntLE(d + 4, 3) + 1, height: b.readUIntLE(d + 7, 3) + 1 };
+      if (type === 'VP8 ') size = { width: b.readUInt16LE(d + 6) & 0x3fff, height: b.readUInt16LE(d + 8) & 0x3fff };
+      if (type === 'VP8L') {
+        const bits = b.readUInt32LE(d + 1);
+        size = { width: (bits & 0x3fff) + 1, height: ((bits >>> 14) & 0x3fff) + 1 };
+      }
+    }
+    at = d + length + (length & 1);
+  }
+  return { ...size, frames };
+}
+
+function bmp(b) {
+  if (b.length < 26) return {};
+  if (b.readUInt32LE(14) === 12) return { width: b.readUInt16LE(18), height: b.readUInt16LE(20) };
+  return { width: Math.abs(b.readInt32LE(18)), height: Math.abs(b.readInt32LE(22)) };
+}
+
+/** An icon holds several pictures, each a PNG or a bitmap with its own size: the largest counts. */
+function ico(b) {
+  const count = b.readUInt16LE(4);
+  if (!count || 6 + count * 16 > b.length) return {};
+  let best = {};
+  for (let i = 0; i < count; i += 1) {
+    const at = b.readUInt32LE(6 + i * 16 + 12);
+    if (at + 24 > b.length) return {};
+    const one = b.readUInt32BE(at) === 0x89504e47
+      ? { width: b.readUInt32BE(at + 16), height: b.readUInt32BE(at + 20) }
+      : { width: Math.abs(b.readInt32LE(at + 4)), height: Math.abs(b.readInt32LE(at + 8)) / 2 };
+    if (!best.width || one.width * one.height > best.width * best.height) best = one;
+  }
+  return best;
+}
+
+/** The boxes of an ISO base media file (AVIF, HEIF and the JPEG XL container) between two offsets. */
+function* boxes(b, from, to) {
+  for (let at = from; at + 8 <= to;) {
+    let length = b.readUInt32BE(at);
+    let header = 8;
+    if (length === 1 && at + 16 <= to) { length = Number(b.readBigUInt64BE(at + 8)); header = 16; }
+    if (length === 0) length = to - at;
+    if (length < header) return;
+    yield { type: ascii(b, at + 4, 4), start: at + header, end: Math.min(at + length, to) };
+    at += length;
+  }
+}
+
+function avifSize(b) {
+  let best = {};
+  const walk = (from, to, depth) => {
+    for (const box of boxes(b, from, to)) {
+      if (depth < 3 && ['meta', 'iprp', 'ipco'].includes(box.type)) walk(box.start + (box.type === 'meta' ? 4 : 0), box.end, depth + 1);
+      if (box.type === 'ispe' && box.start + 12 <= box.end) {
+        const one = { width: b.readUInt32BE(box.start + 4), height: b.readUInt32BE(box.start + 8) };
+        if (!best.width || one.width * one.height > best.width * best.height) best = one;
+      }
+    }
+  };
+  walk(0, b.length, 0);
+  return best;
+}
+
+/** The size at the start of a JPEG XL codestream, packed bit by bit, lowest bit first. */
+function jxlSize(code) {
+  if (code.length < 4 || code[0] !== 0xff || code[1] !== 0x0a) return {};
+  let bit = 16;
+  const read = (n) => {
+    let value = 0;
+    for (let i = 0; i < n; i += 1, bit += 1) value += (((code[bit >> 3] || 0) >> (bit & 7)) & 1) * 2 ** i;
+    return value;
+  };
+  const small = read(1);
+  const side = () => (small ? (read(5) + 1) * 8 : read([9, 13, 18, 30][read(2)]) + 1);
+  const height = side();
+  const ratio = read(3);
+  const shapes = [null, [1, 1], [12, 10], [4, 3], [3, 2], [16, 9], [5, 4], [2, 1]];
+  const width = ratio ? Math.floor((height * shapes[ratio][0]) / shapes[ratio][1]) : side();
+  return { width, height };
+}
+
+function jxlContainerSize(b) {
+  for (const box of boxes(b, 0, b.length)) {
+    if (box.type === 'jxlc') return jxlSize(b.subarray(box.start, box.end));
+    if (box.type === 'jxlp') return jxlSize(b.subarray(box.start + 4, box.end));
+  }
+  return {};
+}
+
+/** True when the first thing in the text, after any prologue and comments, is an <svg> element. */
+function isSvg(b) {
+  const head = b.subarray(0, 64 * 1024);
+  const utf16 = head[0] === 0xff && head[1] === 0xfe;
+  let text = head.toString(utf16 ? 'utf16le' : 'utf8').replace(/^﻿/, '');
+  for (;;) {
+    text = text.trimStart();
+    const end = [['<?', '?>'], ['<!--', '-->'], ['<!DOCTYPE', '>']].find(([open]) => text.startsWith(open));
+    if (!end) break;
+    // A DOCTYPE may carry its own list in [ ], which has > inside it.
+    const from = end[0] === '<!DOCTYPE' && /^<!DOCTYPE[^>[]*\[/.test(text) ? text.indexOf(']') : 0;
+    const at = from < 0 ? -1 : text.indexOf(end[1], from);
+    if (at < 0) return false;
+    text = text.slice(at + end[1].length);
+  }
+  return /^<(?:[A-Za-z_][\w.-]*:)?svg[\s/>]/.test(text);
+}
+
+function identify(b) {
+  const start = (hex) => b.subarray(0, hex.length / 2).toString('hex') === hex;
+  if (start('ffd8ff')) return ['jpeg', jpeg];
+  if (start('89504e470d0a1a0a')) return ['png', png];
+  if (ascii(b, 0, 6) === 'GIF87a' || ascii(b, 0, 6) === 'GIF89a') return ['gif', gif];
+  if (ascii(b, 0, 4) === 'RIFF' && ascii(b, 8, 4) === 'WEBP') return ['webp', webp];
+  if (start('ff0a')) return ['jxl', jxlSize];
+  if (start('0000000c4a584c200d0a870a')) return ['jxl', jxlContainerSize];
+  if (ascii(b, 4, 4) === 'ftyp' && b.length >= 16) {
+    const end = Math.min(b.readUInt32BE(0), b.length, 256);
+    const brands = [ascii(b, 8, 4)];
+    for (let at = 16; at + 4 <= end; at += 4) brands.push(ascii(b, at, 4));
+    if (brands.some((x) => x === 'avif' || x === 'avis')) return ['avif', avifSize];
+    if (brands.some((x) => ['heic', 'heix', 'hevc', 'hevx', 'heim', 'heis', 'mif1', 'msf1'].includes(x))) return ['heic'];
+    return [null];
+  }
+  if (ascii(b, 0, 2) === 'BM') return ['bmp', bmp];
+  if (b.length >= 6 && start('00000100')) return ['ico', ico];
+  if (b.length >= 6 && start('00000200')) return ['cur', ico];
+  if (start('49492a00') || start('4d4d002a')) return ['tiff'];
+  if (ascii(b, 0, 4) === 'qoif') return ['qoi'];
+  if (ascii(b, 0, 4) === '8BPS') return ['psd'];
+  if (start('1f8b')) return ['svgz'];
+  if (isSvg(b)) return ['svg'];
+  return [null];
+}
+
+/** { format, label, mime, width, height, frames }; format is null when the contents are no picture we know. */
+function sniff(b) {
+  const [format, measure] = identify(b);
+  if (!format) return { format: null };
+  const found = measure ? measure(b) : {};
+  const [label, mime] = FORMATS[found.format || format];
+  return { format, frames: 1, ...found, label, mime, measured: Boolean(measure) };
+}
+
+/** Why this picture will not be opened, in plain words; null when it may be. */
+function refusal(info, limits = LIMITS) {
+  if (!info.format) return 'This doesn’t look like a picture. Its contents are not a kind Recon Photos knows, whatever its name says.';
+  if (info.format === 'svgz') return 'This is a compressed file, possibly a compressed SVG. Recon Photos can’t open those yet.';
+  if (!info.mime) return `This is a ${info.label} picture. Recon Photos can’t open that kind yet.`;
+  // AVIF and JPEG XL without a readable size are left to the engine, and the window checks the size it reports.
+  if (info.measured && !(info.width > 0 && info.height > 0)) {
+    if (info.format !== 'avif' && info.format !== 'jxl') return `This ${info.label} file is damaged: its size can’t be read.`;
+  }
+  if (info.width > limits.side || info.height > limits.side || info.width * info.height > limits.pixels) {
+    return `This picture says it is ${info.width} × ${info.height} pixels, which is over the safety limit of ${limits.pixels / 1e6} million pixels.`;
+  }
+  if (info.frames > limits.frames) return `This animation has more than ${limits.frames} frames, which is over the safety limit.`;
+  return null;
+}
+
+module.exports = { sniff, refusal, LIMITS };

@@ -6,7 +6,23 @@
   "author": "Recon Towers Dev Department <author@neogentrics.com>",
   "license": "SEE LICENSE IN LICENSE",
   "private": true,
-  "repository": { "type": "git", "url": "https://github.com/neogentrics/ReconPhotos.git" },
-  "scripts": { "step-zero": "electron scripts/step-zero/probe.cjs" },
-  "devDependencies": { "electron": "^45.3.3" }
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/neogentrics/ReconPhotos.git"
+  },
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test \"test/*.test.cjs\"",
+    "test:app": "node --test test/app.e2e.cjs",
+    "theme:check": "node scripts/theme-sync.mjs v0.4.0 --check",
+    "step-zero": "electron scripts/step-zero/probe.cjs"
+  },
+  "devDependencies": {
+    "electron": "^45.3.3",
+    "playwright-core": "^1.65.2"
+  },
+  "main": "src/main/main.js",
+  "engines": {
+    "node": ">=22"
+  }
 }
