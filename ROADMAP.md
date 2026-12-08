@@ -8,19 +8,19 @@ Marks: `[ ]` planned, `[~]` being built, `[x]` done, `[?]` proposed and not yet 
 Status: being built
 Goal: Measure before building. Nothing is released.
 
-- [~] Test which formats the app's own engine (Chromium) opens on Windows, macOS and Linux, JPEG XL included (Windows and Linux done)
+- [~] Test which formats the app's own engine (Chromium) opens on Windows, macOS and Linux, JPEG XL included (the v0.2 formats open on all three in CI; the full probe has not run on macOS)
 - [~] Test HEIC through the computer's own HEVC decoder on all three systems (Windows: one HEVC frame decodes; Linux test machine, which has no GPU: it does not)
 - [ ] Build the add-on decoders to WebAssembly and measure size and speed
-- [~] Prove the sandbox: a crashing or looping picture cannot take the app down or reach the network (looping and network tested on Linux with the sandbox off; the sandbox itself is unproven there)
+- [~] Prove the sandbox: a crashing or looping picture cannot take the app down or reach the network (CI, sandbox on, all three systems: looping stopped, a forced crash recovered, nothing sent; no real crashing picture tried yet)
 - [~] Collect test pictures we are allowed to keep, including broken and hostile ones (small ones of our own so far)
 
 ## v0.2 | Alpha: the safe viewer
 Status: being built
-Goal: Open the everyday pictures, safely. Ticked items are proven by tests run on Linux; Windows and macOS are not yet run.
+Goal: Open the everyday pictures, safely. Ticked items are proven by automatic tests on Windows, macOS and Linux; no person has tried them on Windows or macOS yet.
 
 - [x] Open JPEG, PNG, animated PNG, GIF, WebP, AVIF, BMP, ICO, CUR and SVG
 - [x] Open JPEG XL
-- [~] Open by double-click, drag and drop, or the Open button (drag and drop and Open tested; double-click needs an installer and a real desktop)
+- [~] Open by double-click, drag and drop, or the Open button (drag and drop, Open, and a file given to the installed app are tested; a real double-click has not been tried)
 - [x] Next and previous picture in the same folder
 - [x] Zoom, pan, fit to window, actual size, full screen
 - [x] Rotate the view (the file is not changed)
@@ -29,6 +29,7 @@ Goal: Open the everyday pictures, safely. Ticked items are proven by tests run o
 - [x] No network access from the viewing window
 - [x] A plain message when a picture can't be opened, saying why
 - [x] Shared Recon looks from recon-theme, light and dark
+- [x] Windows installer and portable file
 
 ## v0.3 | Beta: the new formats
 Status: planned
@@ -45,7 +46,6 @@ Goal: Open what other viewers don't.
 Status: planned
 Goal: Something you can set as your everyday viewer.
 
-- [ ] Windows installer and portable build
 - [ ] Linux and macOS builds (called untested until someone has run them)
 - [ ] Offer to be the default viewer for chosen file types
 - [ ] Thumbnail strip for the open folder
@@ -204,3 +204,4 @@ Goal: A big build: everything in one app.
 - 2026-12-07: Owner accepted the recommended choices. Added proposed versions 2.1 to 3.0 toward one app for all picture work.
 - 2026-12-07: Step zero on Windows: JPEG XL works in the engine, so it moved to v0.2.
 - 2026-12-07: Owner picked icon D, the gallery frame under a picture lamp.
+- 2026-12-07: The Windows installer and portable file moved from v1.0 into the alpha (v0.2), so it can be tried.
