@@ -27,8 +27,16 @@ async function launch(t, file, env = {}, wait = true) {
     executablePath: BUILT || require('electron'),
     args: [...sandbox, `--user-data-dir=${fs.mkdtempSync(path.join(tmp, 'user-'))}`, ...(BUILT ? [] : [ROOT]), ...(file ? [file] : [])],
     env: clean,
+    // Without this, Playwright itself adds --no-sandbox on Linux.
+    chromiumSandbox: !NO_SANDBOX,
   });
-  t.after(() => app.close());
+  // An app that will not close is ended, so one fault can't hang the whole run.
+  t.after(async () => {
+    const child = app.process();
+    const stuck = setTimeout(() => child.kill('SIGKILL'), 10000);
+    await app.close();
+    clearTimeout(stuck);
+  });
   const page = await app.firstWindow();
   if (wait) await page.waitForSelector('html[data-ready="1"]');
   return { app, page };
