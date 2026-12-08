@@ -9,7 +9,7 @@ Status: being built
 Goal: Measure before building. Nothing is released.
 
 - [~] Test which formats the app's own engine (Chromium) opens on Windows, macOS and Linux, JPEG XL included (the v0.2 formats open on all three in CI; the full probe has not run on macOS)
-- [~] Test HEIC through the computer's own HEVC decoder on all three systems (Windows: one HEVC frame decodes; Linux test machine, which has no GPU: it does not)
+- [~] Test HEIC through the computer's own HEVC decoder on all three systems (a tiled test file decodes in macOS CI; Windows: one bare frame on one PC; none in Windows or Linux CI)
 - [ ] Build the add-on decoders to WebAssembly and measure size and speed
 - [~] Prove the sandbox: a crashing or looping picture cannot take the app down or reach the network (CI, sandbox on, all three systems: looping stopped, a forced crash recovered, nothing sent; no real crashing picture tried yet)
 - [~] Collect test pictures we are allowed to keep, including broken and hostile ones (small ones of our own so far)
@@ -33,15 +33,15 @@ Goal: Open the everyday pictures, safely. Ticked items are proven by automatic t
 - [x] Menu bar (File, View, Go, Help), with the supported file types and the version
 
 ## v0.3 | Beta: the new formats
-Status: planned
+Status: being built
 Goal: Open what other viewers don't.
 
-- [ ] HEIC and HEIF (iPhone and many Android phones)
-- [ ] If the computer has no HEIC decoder, say so and show how to add the system's own
+- [~] HEIC and HEIF (iPhone and many Android phones) (a tiled test file really decodes on macOS; not yet shown on Windows or Linux, and no phone photo tried)
+- [x] If the computer has no HEIC decoder, say so and show how to add the system's own (the advice itself has not been tried)
 - [ ] TIFF, including files with several pages
 - [ ] QOI, TGA and the PNM family
-- [ ] Correct colours from the picture's colour profile
-- [ ] Correct way up from the camera's rotation tag
+- [~] Correct colours from the picture's colour profile (HEIC, tested with a stand-in decoder)
+- [~] Correct way up from the camera's rotation tag (HEIC, tested with a stand-in decoder)
 
 ## v1.0 | First release
 Status: planned
@@ -191,7 +191,7 @@ Goal: A big build: everything in one app.
 | JPEG, PNG, APNG, GIF, WebP, BMP, ICO, CUR | v0.2 | App engine (Chromium) | |
 | AVIF | v0.2 | App engine (Chromium) | |
 | SVG | v0.2 | App engine, as a picture only | Scripts and outside links never run |
-| HEIC, HEIF | v0.3 | libheif plus the computer's HEVC decoder | May not open on every computer |
+| HEIC, HEIF | v0.3 | Our reader plus the computer's HEVC decoder | May not open on every computer |
 | JPEG XL | v0.2 | App engine (Chromium) | Confirmed on Windows; macOS and Linux to test |
 | TIFF, QOI, TGA, PNM | v0.3 | Add-on decoders | |
 | Ultra HDR, motion photos, Live Photos | v1.1 | App engine plus our reader | |
@@ -207,3 +207,4 @@ Goal: A big build: everything in one app.
 - 2026-12-07: Owner picked icon D, the gallery frame under a picture lamp.
 - 2026-12-07: The Windows installer and portable file moved from v1.0 into the alpha (v0.2), so it can be tried.
 - 2026-12-07: Added a menu bar and a list of supported file types to the alpha, after the owner tried it.
+- 2026-12-08: Owner has many HEIC photos, so HEIC was started ahead of the rest of v0.3. Our own small reader replaced libheif (see the design note).

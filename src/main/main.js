@@ -195,7 +195,7 @@ function start() {
 
   ipcMain.handle('ready', () => {
     ready = true;
-    const state = { themes: JSON.parse(fs.readFileSync(path.join(SHARED, 'themes.json'), 'utf8')), settings: readSettings(), fullScreen: win.isFullScreen(), types: { opens: OPENS, notYet: NOT_YET } };
+    const state = { themes: JSON.parse(fs.readFileSync(path.join(SHARED, 'themes.json'), 'utf8')), settings: readSettings(), fullScreen: win.isFullScreen(), types: { opens: OPENS, notYet: NOT_YET }, platform: process.platform };
     setImmediate(() => {
       if (lost) {
         win.webContents.send('problem', { ...lost, index: list.index, count: list.files.length });

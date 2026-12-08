@@ -58,4 +58,4 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 | electron-builder 26.18.0 | MIT (read from the package) | Making the installer and the portable file |
 | 7-Zip, downloaded by electron-builder | LGPL (read from its `COPYING` in the build) | Packing, on the build machine |
 
-The pictures under `test/pictures/` were made for these tests and are ours.
+The pictures under `test/pictures/` and `test/heic/` were made for these tests and are ours. Those in `test/heic/` were encoded with ffmpeg and x265 on a developer's computer (`scripts/make-test-heic.py`); neither is part of the app or of this repository.

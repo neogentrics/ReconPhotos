@@ -23,8 +23,8 @@ body {
 
 #stage { flex: 1; position: relative; overflow: hidden; min-height: 0; touch-action: none; }
 #stage.movable { cursor: grab; }
-#stage img { position: absolute; left: 50%; top: 50%; max-width: none; user-select: none; }
-#stage img.pixels { image-rendering: pixelated; }
+#stage img, #stage canvas { position: absolute; left: 50%; top: 50%; max-width: none; user-select: none; }
+#stage img.pixels, #stage canvas.pixels { image-rendering: pixelated; }
 .message { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(30em, 80%); padding: 16px 20px; text-align: center; background: var(--page); color: var(--text); border-radius: var(--radius); }
 .message h2 { margin: 0 0 8px; font-size: 1.15em; }
 .message p { margin: 0; }

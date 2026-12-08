@@ -15,8 +15,10 @@ const FORMATS = {
   jpeg: ['JPEG', 'image/jpeg'], png: ['PNG', 'image/png'], apng: ['Animated PNG', 'image/png'], gif: ['GIF', 'image/gif'],
   webp: ['WebP', 'image/webp'], avif: ['AVIF', 'image/avif'], jxl: ['JPEG XL', 'image/jxl'], bmp: ['BMP', 'image/bmp'],
   ico: ['Icon (ICO)', 'image/x-icon'], cur: ['Cursor (CUR)', 'image/x-icon'], svg: ['SVG', 'image/svg+xml'],
+  // HEIC is put together in the window, with the computer's own HEVC decoder (renderer/heic.js).
+  heic: ['HEIC', 'image/heic'],
   // Recognised so the message can say what they are. No MIME type: they are not opened.
-  heic: ['HEIC/HEIF'], tiff: ['TIFF'], qoi: ['QOI'], psd: ['Photoshop (PSD)'], svgz: ['Compressed SVG'],
+  tiff: ['TIFF'], qoi: ['QOI'], psd: ['Photoshop (PSD)'], svgz: ['Compressed SVG'],
 };
 
 const ascii = (b, at, length) => b.toString('latin1', at, at + length);
@@ -194,7 +196,7 @@ function identify(b) {
     const brands = [ascii(b, 8, 4)];
     for (let at = 16; at + 4 <= end; at += 4) brands.push(ascii(b, at, 4));
     if (brands.some((x) => x === 'avif' || x === 'avis')) return ['avif', avifSize];
-    if (brands.some((x) => ['heic', 'heix', 'hevc', 'hevx', 'heim', 'heis', 'mif1', 'msf1'].includes(x))) return ['heic'];
+    if (brands.some((x) => ['heic', 'heix', 'hevc', 'hevx', 'heim', 'heis', 'mif1', 'msf1'].includes(x))) return ['heic', avifSize];
     return [null];
   }
   if (ascii(b, 0, 2) === 'BM') return ['bmp', bmp];
@@ -222,9 +224,9 @@ function refusal(info, limits = LIMITS) {
   if (!info.format) return 'This doesn’t look like a picture. Its contents are not a kind Recon Photos knows, whatever its name says.';
   if (info.format === 'svgz') return 'This is a compressed file, possibly a compressed SVG. Recon Photos can’t open those yet.';
   if (!info.mime) return `This is a ${info.label} picture. Recon Photos can’t open that kind yet.`;
-  // AVIF and JPEG XL without a readable size are left to the engine, and the window checks the size it reports.
+  // AVIF, JPEG XL and HEIC without a readable size are left to the window, which checks the size before showing.
   if (info.measured && !(info.width > 0 && info.height > 0)) {
-    if (info.format !== 'avif' && info.format !== 'jxl') return `This ${info.label} file is damaged: its size can’t be read.`;
+    if (!['avif', 'jxl', 'heic'].includes(info.format)) return `This ${info.label} file is damaged: its size can’t be read.`;
   }
   if (info.width > limits.side || info.height > limits.side || info.width * info.height > limits.pixels) {
     return `This picture says it is ${info.width} × ${info.height} pixels, which is over the safety limit of ${limits.pixels / 1e6} million pixels.`;
