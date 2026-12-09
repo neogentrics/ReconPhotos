@@ -102,6 +102,15 @@ What it can't do, honestly:
 
 For the hard pictures, v2.5 keeps a separate "remove the background with a model" item. It would be a second, optional way, local only. It does not replace this.
 
+## Saved copies and "made with AI" labels
+
+Proposed; plans only. Platforms such as Instagram and Facebook decide a picture is AI-made in two ways, and only one is ours to control.
+
+- **Labels in the file.** Standard tags (C2PA content credentials, and the IPTC "digital source type" field) say how a picture was made. Our rule: the classic tools (resize, crop, enlarge, colour, cut-out) write no AI tag, because no AI was used. A saved copy keeps the original's tags unless the person chooses to remove private details. The v2.5 model tools would add such a tag only if the person turns it on; the default is off, and the choice is shown plainly at save time.
+- **Marks in the pixels.** Invisible watermarks (for example Google's SynthID) and the platforms' own guessing programs work on the picture itself. Nothing we write in the file touches them. A picture never made or changed by a model carries no such mark, so our classic tools do not create one. A picture that already has a mark keeps it, and a heavy model edit may make a guessing program suspicious. We can't promise how any platform will judge a picture.
+
+What we will not build: a feature whose purpose is to hide that a genuinely AI-made picture is AI-made, or to forge credentials. The ordinary "remove location and private details" option (v1.5) strips tags in general, and its words will say so, not promise to beat a detector.
+
 ## Testing
 
 Every format has sample files that must open and broken files that must fail cleanly. Hostile-file testing runs in CI. Colour and rotation are checked against reference images. Builds run in CI on three systems; macOS and Linux are called untested until a person has used them.
