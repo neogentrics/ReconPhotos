@@ -98,6 +98,7 @@ Status: planned
 Goal: Small changes that never touch the original.
 
 - [ ] Rotate, crop and resize, saved as a copy
+- [?] Enlarge a picture with a good classic method (Lanczos), no AI: smooth and sharp, but it cannot invent detail that was never there
 - [ ] Convert to JPEG, PNG, WebP or AVIF
 - [ ] Remove location and other private details before sharing
 - [ ] Do any of these to many pictures at once
@@ -175,7 +176,7 @@ Goal: Local models only; nothing is uploaded.
 - [?] Find similar pictures
 - [?] Remove the background with a model, as a second way for hard pictures (the no-AI cut-out comes first, in v1.7)
 - [?] Remove small unwanted objects
-- [?] Enlarge a small picture
+- [?] Enlarge a small picture with a model that adds believable detail (the classic enlarge in v1.5 comes first; the model and its licence go to the owner before use)
 
 ## v3.0 | Full editor
 Status: proposed
@@ -228,3 +229,4 @@ Goal: A big build: everything in one app.
 - 2026-12-08: Owner has many HEIC photos, so HEIC was started ahead of the rest of v0.3. Our own small reader replaced libheif (see the design note).
 - 2026-12-08: Added recon-theme v0.5.0 to v0.3 (the next release must carry it), and the two owner ideas "Open in Recon Photos" and link-all to Later ideas. Plans only.
 - 2026-12-09: Added v1.7, cut out a background without AI (idea from Rahat, via the owner). Proposed; plans only.
+- 2026-12-09: Upscaling made explicit: classic enlarge in v1.5, model-based enlarge stays in v2.5.
