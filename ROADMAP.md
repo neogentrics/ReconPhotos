@@ -111,6 +111,20 @@ Goal: Get pictures onto a screen or paper.
 - [ ] Copy picture to the clipboard
 - [ ] Set as wallpaper
 
+## v1.7 | Cut out a background (no AI)
+Status: proposed
+Goal: Take the background off a picture with colour and contrast alone: no AI, no model, nothing leaves the computer. Idea from the owner's friend Rahat, who tests on a Mac. Plans only; it comes after the alpha work (v0.2, v0.3) and recon-theme v0.5.0, and uses the save-as-copy of v1.5. See [the design note](docs/design-note.md#cutting-out-a-background-without-ai).
+
+- [?] Click to sample the background colour, as many samples as needed, with a tolerance slider
+- [?] Fill outward from the edges, or key out the colour across the whole picture, measured in a perceptual colour space (OKLab), not plain RGB
+- [?] Contrast guard: the cut stops at strong edges
+- [?] Clean-up: feather, grow or shrink, remove specks, fill holes
+- [?] Remove the old background's colour from edge pixels, so no halo
+- [?] A simple erase and restore brush for touch-up where colour alone fails
+- [?] Live preview on a checkerboard, with undo
+- [?] Save as a PNG with transparency; the original is never changed
+- [?] Works the same on Mac, tested there by Rahat
+
 ## v2.0 | Library
 Status: planned
 Goal: Your whole collection, kept on your own computer. Needs the owner's yes.
@@ -159,7 +173,7 @@ Status: proposed
 Goal: Local models only; nothing is uploaded.
 
 - [?] Find similar pictures
-- [?] Remove the background
+- [?] Remove the background with a model, as a second way for hard pictures (the no-AI cut-out comes first, in v1.7)
 - [?] Remove small unwanted objects
 - [?] Enlarge a small picture
 
@@ -213,3 +227,4 @@ Goal: A big build: everything in one app.
 - 2026-12-07: Added a menu bar and a list of supported file types to the alpha, after the owner tried it.
 - 2026-12-08: Owner has many HEIC photos, so HEIC was started ahead of the rest of v0.3. Our own small reader replaced libheif (see the design note).
 - 2026-12-08: Added recon-theme v0.5.0 to v0.3 (the next release must carry it), and the two owner ideas "Open in Recon Photos" and link-all to Later ideas. Plans only.
+- 2026-12-09: Added v1.7, cut out a background without AI (idea from Rahat, via the owner). Proposed; plans only.
