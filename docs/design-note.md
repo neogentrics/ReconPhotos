@@ -45,7 +45,7 @@ SVG is shown only as a picture (`<img>`), so its scripts and outside links never
 | Camera RAW, full | LibRaw | LGPL-2.1 or CDDL-1.0, our choice | Brand-new cameras and some compressed modes may not open; colours differ from the maker's software |
 | Ultra HDR, motion photos | Chromium plus our reader | Ours | HDR needs an HDR screen; the clip in a motion photo may be HEVC, with the same limit as HEIC |
 
-Every licence above is checked again, for the exact version used, when the decoder is added. GPL and AGPL decoders are not used, because they can't go inside a proprietary app. LGPL parts ship as separate replaceable files with their licence and source.
+Every licence above is checked again, for the exact version used, when the decoder is added. A GPL or AGPL decoder is not added without asking the owner first (the licence rule in `docs/app-suite.md` in rt-markdown-reader); the real licence is named before anything is turned down. LGPL parts ship as separate replaceable files with their licence and source.
 
 ## HEIC, said plainly
 
@@ -76,6 +76,40 @@ The viewing window has no network access. The only thing that goes online is the
 ## Updates
 
 Security fixes in Electron and the decoders matter more here than in most apps, so releases follow them closely. The card, the Later button and the rest follow recon-core's standard. Mac builds and Linux `.deb` can't replace themselves and offer the download page.
+
+## Cutting out a background, without AI
+
+Proposed as v1.7; plans only. Idea from the owner's friend Rahat. It removes a background using colour and contrast, with no model and no network, all in our own code (nothing copied from a GPL project). The original file is never changed; the result is saved as a new PNG with transparency.
+
+How it would work:
+
+1. **Sample.** The person clicks the background, as many times as needed (a sky and a floor, say). Each click adds a colour to a list. A tolerance slider sets how far from those colours still counts as background.
+2. **Measure in OKLab.** Distance is measured in a perceptual colour space, so "close" looks close to the eye. Plain RGB distance would treat a dark shadow and a dark object alike.
+3. **Mark the background.** Two modes: fill outward from the picture's edges (only background touching the edge goes, so a white shirt on a white wall is not eaten from the inside), or key the colour across the whole picture (for holes between a person's arm and body).
+4. **Contrast guard.** The fill stops where the colour changes sharply, found with a Sobel edge map, so a faint tolerance leak does not run through a thin line.
+5. **Clean up.** Feather the edge, grow or shrink the cut, remove specks, fill small holes. Each is a slider with a live preview.
+6. **Despill.** Edge pixels carry the old background's colour (a green or blue halo). We estimate the true colour from nearby kept pixels and pull the edge toward it.
+7. **Preview and save.** Live on a checkerboard, with undo. Save as PNG with transparency, beside the original, never over it.
+8. **Mac.** Nothing here depends on the system: plain canvas and typed arrays, run in a worker so a big picture does not freeze the window. Rahat can test on a Mac build from CI. Photos on his Mac are his own; test pictures in the project are ours only.
+
+Safety: the picture is decoded by the same sandboxed path as every other picture. The cut-out only works on pixels already decoded, so it adds no new file reader. Large pictures get the same size and memory limits.
+
+What it can't do, honestly:
+
+- A busy background, or one close in colour to the subject (a brown dog on a brown floor, hair against a similar wall), will leave gaps or eat into the subject. Soft edges such as hair, fur and glass are the hardest; a model does better there.
+- It needs a few tries with the slider and the clean-up tools, and some pictures will still need touching up by hand, so it includes a simple erase and restore brush (the full brushes wait for the editor in v3.0).
+- It is for pictures with a fairly plain or even background: product shots, scans, logos, pictures taken against a wall or sky.
+
+For the hard pictures, v2.5 keeps a separate "remove the background with a model" item. It would be a second, optional way, local only. It does not replace this.
+
+## Saved copies and "made with AI" labels
+
+Proposed; plans only. Platforms such as Instagram and Facebook decide a picture is AI-made in two ways, and only one is ours to control.
+
+- **Labels in the file.** Standard tags (C2PA content credentials, and the IPTC "digital source type" field) say how a picture was made. Our rule: the classic tools (resize, crop, enlarge, colour, cut-out) write no AI tag, because no AI was used. A saved copy keeps the original's tags unless the person chooses to remove private details. The v2.5 model tools would add such a tag only if the person turns it on; the default is off, and the choice is shown plainly at save time.
+- **Marks in the pixels.** Invisible watermarks (for example Google's SynthID) and the platforms' own guessing programs work on the picture itself. Nothing we write in the file touches them. A picture never made or changed by a model carries no such mark, so our classic tools do not create one. A picture that already has a mark keeps it, and a heavy model edit may make a guessing program suspicious. We can't promise how any platform will judge a picture.
+
+What we will not build: a feature whose purpose is to hide that a genuinely AI-made picture is AI-made, or to forge credentials. The ordinary "remove location and private details" option (v1.5) strips tags in general, and its words will say so, not promise to beat a detector.
 
 ## Testing
 

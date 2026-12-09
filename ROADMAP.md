@@ -46,21 +46,21 @@ Goal: Open what other viewers don't.
 
 ## v1.0 | First release
 Status: planned
-Goal: Something you can set as your everyday viewer.
+Goal: The first official release: opens everything on the list safely, on all three systems, and is good enough to use every day. The owner moved the thumbnail strip, info panel and default-viewer offer to v1.1 on 9 December so this comes out sooner.
 
 - [ ] Linux and macOS builds (called untested until someone has run them)
-- [ ] Offer to be the default viewer for chosen file types
-- [ ] Thumbnail strip for the open folder
-- [ ] Info panel: size, date, camera, settings and location, read on your computer
 - [ ] The standard Recon update card, with the update question on first start
 - [ ] Help, keyboard shortcuts and screen-reader labels
 - [ ] Automated hostile-file testing of every decoder before release
 - [ ] Third-party notices for every decoder
 
-## v1.1 | Phone photos
+## v1.1 | Comforts and phone photos
 Status: planned
-Goal: Show what modern phones actually save.
+Goal: Make it nicer for every day, and show what modern phones actually save.
 
+- [ ] Offer to be the default viewer for chosen file types (moved from v1.0)
+- [ ] Thumbnail strip for the open folder (moved from v1.0)
+- [ ] Info panel: size, date, camera, settings and location, read on your computer (moved from v1.0)
 - [ ] Ultra HDR photos, in HDR on screens that can
 - [ ] HDR gain maps in PNG and iPhone HEIC
 - [ ] Android motion photos: play the short clip
@@ -98,6 +98,7 @@ Status: planned
 Goal: Small changes that never touch the original.
 
 - [ ] Rotate, crop and resize, saved as a copy
+- [?] Enlarge a picture with a good classic method (Lanczos), no AI: smooth and sharp, but it cannot invent detail that was never there
 - [ ] Convert to JPEG, PNG, WebP or AVIF
 - [ ] Remove location and other private details before sharing
 - [ ] Do any of these to many pictures at once
@@ -110,6 +111,20 @@ Goal: Get pictures onto a screen or paper.
 - [ ] Print
 - [ ] Copy picture to the clipboard
 - [ ] Set as wallpaper
+
+## v1.7 | Cut out a background (no AI)
+Status: proposed
+Goal: Take the background off a picture with colour and contrast alone: no AI, no model, nothing leaves the computer. Idea from the owner's friend Rahat, who tests on a Mac. Plans only; it comes after the alpha work (v0.2, v0.3) and recon-theme v0.5.0, and uses the save-as-copy of v1.5. See [the design note](docs/design-note.md#cutting-out-a-background-without-ai).
+
+- [?] Click to sample the background colour, as many samples as needed, with a tolerance slider
+- [?] Fill outward from the edges, or key out the colour across the whole picture, measured in a perceptual colour space (OKLab), not plain RGB
+- [?] Contrast guard: the cut stops at strong edges
+- [?] Clean-up: feather, grow or shrink, remove specks, fill holes
+- [?] Remove the old background's colour from edge pixels, so no halo
+- [?] A simple erase and restore brush for touch-up where colour alone fails
+- [?] Live preview on a checkerboard, with undo
+- [?] Save as a PNG with transparency; the original is never changed
+- [?] Works the same on Mac, tested there by Rahat
 
 ## v2.0 | Library
 Status: planned
@@ -159,9 +174,9 @@ Status: proposed
 Goal: Local models only; nothing is uploaded.
 
 - [?] Find similar pictures
-- [?] Remove the background
+- [?] Remove the background with a model, as a second way for hard pictures (the no-AI cut-out comes first, in v1.7)
 - [?] Remove small unwanted objects
-- [?] Enlarge a small picture
+- [?] Enlarge a small picture with a model that adds believable detail (the classic enlarge in v1.5 comes first; the model and its licence go to the owner before use)
 
 ## v3.0 | Full editor
 Status: proposed
@@ -213,3 +228,6 @@ Goal: A big build: everything in one app.
 - 2026-12-07: Added a menu bar and a list of supported file types to the alpha, after the owner tried it.
 - 2026-12-08: Owner has many HEIC photos, so HEIC was started ahead of the rest of v0.3. Our own small reader replaced libheif (see the design note).
 - 2026-12-08: Added recon-theme v0.5.0 to v0.3 (the next release must carry it), and the two owner ideas "Open in Recon Photos" and link-all to Later ideas. Plans only.
+- 2026-12-09: Added v1.7, cut out a background without AI (idea from Rahat, via the owner). Proposed; plans only.
+- 2026-12-09: Upscaling made explicit: classic enlarge in v1.5, model-based enlarge stays in v2.5.
+- 2026-12-09: Owner moved the default-viewer offer, thumbnail strip and info panel from v1.0 to v1.1, so the first official release comes sooner.
