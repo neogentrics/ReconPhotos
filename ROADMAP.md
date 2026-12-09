@@ -40,6 +40,7 @@ Goal: Open what other viewers don't.
 - [x] If the computer has no HEIC decoder, say so and show how to add the system's own (the advice itself has not been tried)
 - [ ] TIFF, including files with several pages
 - [ ] QOI, TGA and the PNM family
+- [ ] Take recon-theme v0.5.0 before the next release, as the owner asked on 8 December: link `buttons.css` after our own styles, check our own button class names, and add the Crystal look. No release goes out without it (see `docs/app-suite.md` in rt-markdown-reader, "Theme v0.5.0")
 - [~] Correct colours from the picture's colour profile (HEIC, tested with a stand-in decoder)
 - [~] Correct way up from the camera's rotation tag (HEIC, tested with a stand-in decoder)
 
@@ -178,6 +179,9 @@ Goal: A big build: everything in one app.
 - [ ] Share the decoders with ReconOS Photos and other Recon apps
 - [ ] Use the shared spelling and language module for tags
 - [ ] Open pictures inside ZIP and comic archives
+- [ ] "Open in Recon Photos" from the other Recon apps, shown only when Photos is installed (after Photos is at 1.0; a plan only, nothing is built until the owner says)
+- [ ] Link all the installed Recon apps on first launch, asking once (after 1.0; shared code in recon-core; a plan only)
+- [ ] Leave the small "installed" file the other Recon apps look for (comes with the two items above)
 
 ## Not planned
 - Cloud storage, accounts, ads or telemetry
@@ -208,3 +212,4 @@ Goal: A big build: everything in one app.
 - 2026-12-07: The Windows installer and portable file moved from v1.0 into the alpha (v0.2), so it can be tried.
 - 2026-12-07: Added a menu bar and a list of supported file types to the alpha, after the owner tried it.
 - 2026-12-08: Owner has many HEIC photos, so HEIC was started ahead of the rest of v0.3. Our own small reader replaced libheif (see the design note).
+- 2026-12-08: Added recon-theme v0.5.0 to v0.3 (the next release must carry it), and the two owner ideas "Open in Recon Photos" and link-all to Later ideas. Plans only.
