@@ -46,21 +46,21 @@ Goal: Open what other viewers don't.
 
 ## v1.0 | First release
 Status: planned
-Goal: Something you can set as your everyday viewer.
+Goal: The first official release: opens everything on the list safely, on all three systems, and is good enough to use every day. The owner moved the thumbnail strip, info panel and default-viewer offer to v1.1 on 9 December so this comes out sooner.
 
 - [ ] Linux and macOS builds (called untested until someone has run them)
-- [ ] Offer to be the default viewer for chosen file types
-- [ ] Thumbnail strip for the open folder
-- [ ] Info panel: size, date, camera, settings and location, read on your computer
 - [ ] The standard Recon update card, with the update question on first start
 - [ ] Help, keyboard shortcuts and screen-reader labels
 - [ ] Automated hostile-file testing of every decoder before release
 - [ ] Third-party notices for every decoder
 
-## v1.1 | Phone photos
+## v1.1 | Comforts and phone photos
 Status: planned
-Goal: Show what modern phones actually save.
+Goal: Make it nicer for every day, and show what modern phones actually save.
 
+- [ ] Offer to be the default viewer for chosen file types (moved from v1.0)
+- [ ] Thumbnail strip for the open folder (moved from v1.0)
+- [ ] Info panel: size, date, camera, settings and location, read on your computer (moved from v1.0)
 - [ ] Ultra HDR photos, in HDR on screens that can
 - [ ] HDR gain maps in PNG and iPhone HEIC
 - [ ] Android motion photos: play the short clip
@@ -230,3 +230,4 @@ Goal: A big build: everything in one app.
 - 2026-12-08: Added recon-theme v0.5.0 to v0.3 (the next release must carry it), and the two owner ideas "Open in Recon Photos" and link-all to Later ideas. Plans only.
 - 2026-12-09: Added v1.7, cut out a background without AI (idea from Rahat, via the owner). Proposed; plans only.
 - 2026-12-09: Upscaling made explicit: classic enlarge in v1.5, model-based enlarge stays in v2.5.
+- 2026-12-09: Owner moved the default-viewer offer, thumbnail strip and info panel from v1.0 to v1.1, so the first official release comes sooner.
