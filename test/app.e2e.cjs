@@ -421,3 +421,57 @@ test('a decoder that never answers is stopped by the time limit', async (t) => {
   await openByButton(app, page, heic('grid.heic'));
   assert.match((await recovered(app, 'grid.heic', 'problem')).message, /more than 2 seconds/);
 });
+
+// recon-theme 0.5.0: buttons that stand apart, and the Crystal look. Measured from a picture of the real window, in every theme
+// and every look: each toolbar button against the bar behind it (3:1), and its words (taken from its style) against its fill.
+// The main button (Open) keeps the theme's accent, which the theme only ringed; its words are measured, its edge is not.
+// High Contrast takes no finish and no coloured buttons: its words are measured and nothing else.
+test('every theme and look: buttons stand apart from the bar, and their words can be read', async (t) => {
+  const MARGIN = Number(process.env.LOOKS_MARGIN ?? 0.2);
+  const list = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'shared', 'theme', 'themes.json'), 'utf8'));
+  const { page } = await launch(t, path.join(folder, 'a.jpg'));
+  await until(page, 'a.jpg');
+  await page.evaluate(() => { window.__pixels = async (b64, points) => {
+    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+    const canvas = document.createElement('canvas'); canvas.width = bitmap.width; canvas.height = bitmap.height;
+    const ctx = canvas.getContext('2d'); ctx.drawImage(bitmap, 0, 0);
+    return points.map(([x, y]) => Array.from(ctx.getImageData(x, y, 1, 1).data.slice(0, 3)));
+  }; });
+  const lum = (c) => { const f = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2]; };
+  const ratio = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+  const median = (cs) => [0, 1, 2].map((i) => cs.map((c) => c[i]).sort((x, y) => x - y)[cs.length >> 1]);
+  const failures = [];
+  let measured = 0;
+  for (const theme of list.themes) {
+    for (const surface of ['solid', 'metallic', 'glass', 'crystal']) {
+      await page.evaluate(([th, s]) => { const r = document.documentElement; r.dataset.theme = th.id; r.dataset.tone = th.tone; r.dataset.surface = th.flat ? 'solid' : s; }, [theme, surface]);
+      const buttons = await page.evaluate(() => [...document.querySelectorAll('.toolbar:not(.status) .tb-btn')].map((b) => {
+        const r = b.getBoundingClientRect();
+        // Chromium may give the colour as oklch(): a canvas turns any colour into red, green and blue
+        const c = document.createElement('canvas'); c.width = c.height = 1;
+        const ctx = c.getContext('2d', { willReadFrequently: true }); ctx.fillStyle = getComputedStyle(b).color; ctx.fillRect(0, 0, 1, 1);
+        return { id: b.id, primary: b.classList.contains('tb-primary'), x: r.left, y: r.top, w: r.width, h: r.height, ink: Array.from(ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)) };
+      }));
+      const shot = (await page.screenshot({ clip: { x: 0, y: 0, width: 1280, height: Math.ceil(Math.max(...buttons.map((b) => b.y + b.h))) + 12 } })).toString('base64');
+      const dpr = await page.evaluate(() => devicePixelRatio);
+      for (const b of buttons) {
+        const px = (x, y) => [Math.round(x * dpr), Math.round(y * dpr)];
+        const fillPoints = [0.3, 0.4, 0.5, 0.6, 0.7].map((f) => px(b.x + 5, b.y + b.h * f));
+        const behindPoints = [0.3, 0.5, 0.7].map((f) => px(b.x - 3, b.y + b.h * f));
+        const got = await page.evaluate(([s, pts]) => window.__pixels(s, pts), [shot, [...fillPoints, ...behindPoints]]);
+        const fill = median(got.slice(0, 5));
+        const behind = median(got.slice(5));
+        const ink = b.ink;
+        const where = `${theme.id}/${surface} ${b.id}`;
+        measured++;
+        const words = ratio(ink, fill);
+        if (words < 4.5 + MARGIN) failures.push(`${where}: words ${words.toFixed(2)}:1`);
+        const apart = ratio(fill, behind);
+        if (!b.primary && !theme.flat && apart < 3 + MARGIN) failures.push(`${where}: against the bar ${apart.toFixed(2)}:1`);
+      }
+    }
+  }
+  t.diagnostic(`${measured} buttons measured, ${failures.length} under the line`);
+  assert.deepStrictEqual(failures, []);
+});
