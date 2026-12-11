@@ -297,12 +297,12 @@ test('the menu bar is there, and its commands do what the buttons do', async (t)
 
 test('Help lists the file types, and About gives the version', async (t) => {
   const { app, page } = await launch(t);
-  assert.match(await page.textContent('#message-types'), /^Opens JPEG, PNG, .*SVG, HEIC\.$/);
+  assert.match(await page.textContent('#message-types'), /^Opens JPEG, PNG, .*SVG, HEIC, TIFF, QOI, TGA, PNM\.$/);
   await choose(app, 'types');
   await page.waitForSelector('#types[open]');
   const listed = await page.textContent('#types');
   for (const name of fs.readdirSync(folder)) assert.ok(listed.includes(path.extname(name)), `${name} is not listed`);
-  assert.match(listed, /\.heic.*Not yet:.*TIFF/s);
+  assert.match(listed, /\.heic.*\.tiff.*\.qoi.*\.tga.*\.pam.*Not yet:.*BigTIFF.*\.pfm/s);
   await page.keyboard.press('Escape');
   await page.waitForSelector('#types:not([open])', { state: 'attached' });
   const about = await app.evaluate(({ dialog, Menu }) => new Promise((done) => {
@@ -474,4 +474,135 @@ test('every theme and look: buttons stand apart from the bar, and their words ca
   }
   t.diagnostic(`${measured} buttons measured, ${failures.length} under the line`);
   assert.deepStrictEqual(failures, []);
+});
+
+// ---- QOI, TGA, PNM and TIFF. The pictures in test/formats/ are made by scripts/make-test-formats.py; their numbers are
+// the same formulas as in test/formats.test.cjs, which compares every pixel. Here the real window shows them.
+const formats = (name) => path.join(__dirname, 'formats', name);
+const zlib = require('node:zlib');
+const { make: hostile, tiff: makeTiff } = require('./hostile-files.cjs');
+
+const pixel = (page, x, y) => page.evaluate(([px, py]) => Array.from(document.querySelector('#stage canvas').getContext('2d').getImageData(px, py, 1, 1).data), [x, y]);
+const near = (got, want, by = 0) => got.every((v, i) => Math.abs(v - want[i]) <= by);
+
+test('QOI, TGA, PNM and TIFF open in the window, with the right colours', async (t) => {
+  const RED = [220, 30, 30, 255]; const GREEN = [30, 180, 30, 255]; const BLUE = [30, 30, 220, 255]; const YELLOW = [240, 220, 30, 255];
+  for (const file of ['rgb.qoi', 'rgba-rle.tga', 'rgb-topdown.tga', 'rgb-ascii.ppm', 'rgb16.ppm', 'rgb-lzw-predictor.tif', 'rgb-deflate-predictor.tif', 'rgb-tiles.tif', 'rgb-planar.tif', 'rgb16-predictor.tif']) {
+    const { page } = await launch(t, formats(file));
+    const shown = await until(page, file);
+    assert.match(shown.facts, new RegExp(`^(QOI|TGA|PNM|TIFF), 64 × 48`), file);
+    // inside each block, away from the gradient band and the corner marks
+    const seen = [await pixel(page, 10, 10), await pixel(page, 50, 10), await pixel(page, 10, 40), await pixel(page, 50, 40)];
+    // a canvas keeps colours with alpha multiplied in, so a see-through one comes back a few steps off
+    if (file === 'rgba-rle.tga') [RED, [30, 180, 30, 80], BLUE, [240, 220, 30, 200]].forEach((want, i) => assert.ok(near(seen[i], want, 8), `${file} ${i}: ${seen[i]}`));
+    else assert.deepStrictEqual(seen, [RED, GREEN, BLUE, YELLOW], file);
+  }
+});
+
+test('TIFF with JPEG inside is read by the window’s own decoder', async (t) => {
+  for (const file of ['rgb-jpeg.tif', 'rgb-jpeg-tiles.tif']) {
+    const { page } = await launch(t, formats(file));
+    assert.match((await until(page, file)).facts, /^TIFF, 64 × 48/);
+    const seen = [await pixel(page, 10, 10), await pixel(page, 50, 10), await pixel(page, 10, 40), await pixel(page, 50, 40)];
+    [[220, 30, 30], [30, 180, 30], [30, 30, 220], [240, 220, 30]].forEach((want, i) => assert.ok(near(seen[i].slice(0, 3), want, 40), `${file} ${i}: ${seen[i]}`));
+  }
+});
+
+test('a picture’s own way-up tag is applied to a TIFF', async (t) => {
+  const six = await launch(t, formats('orientation-6.tif'));
+  assert.match((await until(six.page, 'orientation-6.tif')).facts, /48 × 64/);
+  assert.deepStrictEqual(await pixel(six.page, 0, 0), [30, 30, 220, 255]);               // the bottom left of the file, turned a quarter
+  const three = await launch(t, formats('rgb-orientation-3.tif'));
+  assert.match((await until(three.page, 'rgb-orientation-3.tif')).facts, /64 × 48/);
+  assert.deepStrictEqual(await pixel(three.page, 0, 0), [0, 0, 0, 255]);                 // the far corner, turned right round
+});
+
+test('a TIFF with pages shows page buttons, which turn the pages by button, key and menu', async (t) => {
+  const { app, page } = await launch(t, formats('pages-3.tif'));
+  assert.match((await until(page, 'pages-3.tif')).facts, /^TIFF, 64 × 48, page 1 of 3$/);
+  assert.strictEqual(await page.isVisible('#page-next'), true);
+  const facts = () => page.textContent('#facts');
+  const wait = (text) => page.waitForFunction((x) => document.getElementById('facts').textContent.includes(x) && document.documentElement.dataset.shown === 'picture', text);
+  await page.click('#page-next');
+  await wait('page 2 of 3');
+  assert.deepStrictEqual(await pixel(page, 4, 4), [255, 0, 0, 255]);                       // the flat squares
+  await page.keyboard.press(']');
+  await wait('32 × 24, page 3 of 3');
+  await choose(app, 'page-next');
+  await wait('64 × 48, page 1 of 3');
+  await page.keyboard.press('[');
+  await wait('page 3 of 3');
+  await choose(app, 'page-previous');
+  await wait('page 2 of 3');
+  assert.match(await facts(), /^TIFF, 64 × 48, page 2 of 3$/);
+  // a picture with one page has no page buttons, and the picture arrows still step through the folder
+  const one = await launch(t, formats('rgb-plain.tif'));
+  await until(one.page, 'rgb-plain.tif');
+  assert.strictEqual(await one.page.isVisible('#page-next'), false);
+});
+
+test('a page that can’t be read says so, and the other pages can still be reached', async (t) => {
+  const good = { fields: [[256, 4, [2]], [257, 4, [2]], [258, 3, [8]], [259, 3, [1]], [262, 3, [1]], [277, 3, [1]]], data: Buffer.alloc(4, 90) };
+  const odd = { ...good, fields: good.fields.map((f) => (f[0] === 259 ? [259, 3, [34712]] : f)) };       // JPEG 2000
+  const file = path.join(tmp, 'second-page-bad.tif');
+  fs.writeFileSync(file, makeTiff([good, odd, good]));
+  const { page } = await launch(t, file);
+  await until(page, 'second-page-bad.tif');
+  await page.click('#page-next');
+  await page.waitForFunction(() => document.documentElement.dataset.shown === 'problem');
+  assert.match(await page.textContent('#message-text'), /JPEG 2000, which Recon Photos can’t open yet/);
+  assert.strictEqual(await page.isVisible('#page-next'), true);
+  await page.click('#page-next');
+  await page.waitForFunction(() => document.documentElement.dataset.shown === 'picture' && document.getElementById('facts').textContent.includes('page 3 of 3'));
+});
+
+test('kinds that do not open yet say what they are, and broken ones say they are broken', async (t) => {
+  for (const [file, text] of [['cmyk.tif', /CMYK colours, which Recon Photos can’t open yet/], ['fax-group4.tif', /CCITT fax/], ['bigtiff.tif', /BigTIFF/]]) {
+    const { page } = await launch(t, formats(file));
+    assert.match((await until(page, file, 'problem')).message, text, file);
+  }
+  const cut = path.join(tmp, 'cut.tif');
+  fs.writeFileSync(cut, fs.readFileSync(formats('rgb-lzw.tif')).subarray(0, 300));
+  const { page } = await launch(t, cut);
+  assert.match((await until(page, 'cut.tif', 'problem')).message, /damaged/);
+});
+
+test('every hostile file is refused in words, and the app carries on', async (t) => {
+  const dir = fs.mkdtempSync(path.join(tmp, 'hostile-'));
+  const files = hostile();
+  for (const name of Object.keys(files)) fs.writeFileSync(path.join(dir, name), files[name]);
+  fs.copyFileSync(path.join(folder, 'a.jpg'), path.join(dir, 'zz-ordinary.jpg'));
+  const shownOk = new Set(['tiff-chain-loops-back.tif', 'tiff-odd-way-up.tif', 'tiff-16-samples-of-16-bits.tif', 'zz-ordinary.jpg']);
+  const everyone = [...Object.keys(files), 'zz-ordinary.jpg'];
+  const { app, page } = await launch(t, path.join(dir, Object.keys(files)[0]));
+  const seen = new Set();
+  // Stepped through in whatever order the system sorts names; each is judged by its own name.
+  for (let i = 0; i < everyone.length; i += 1) {
+    if (i) await page.keyboard.press('ArrowRight');
+    await page.waitForFunction(([seenNames]) => {
+      const name = document.getElementById('name').textContent;
+      return name && !seenNames.includes(name) && ['picture', 'problem'].includes(document.documentElement.dataset.shown);
+    }, [[...seen]], { timeout: 60000 });
+    const got = await state(page);
+    assert.ok(everyone.includes(got.name), got.name);
+    seen.add(got.name);
+    assert.strictEqual(got.shown, shownOk.has(got.name) ? 'picture' : 'problem', got.name);
+    if (!shownOk.has(got.name)) assert.ok(got.message.length > 10, `${got.name} said nothing`);
+  }
+  assert.strictEqual(seen.size, everyone.length);
+  assert.strictEqual(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length), 1);
+});
+
+test('turning to a page that takes too long is stopped by the time limit, and the app carries on', async (t) => {
+  // Page 2 is a very large picture (twelve thousand by eight thousand) packed to a few hundred kilobytes: it can only be
+  // opened by doing a great deal of work, which a one-second limit does not allow.
+  const small = { fields: [[256, 4, [2]], [257, 4, [2]], [258, 3, [8]], [259, 3, [1]], [262, 3, [1]], [277, 3, [1]]], data: Buffer.alloc(4, 90) };
+  const big = { fields: [[256, 4, [12000]], [257, 4, [8000]], [258, 3, [8, 8, 8]], [259, 3, [8]], [262, 3, [2]], [277, 3, [3]], [278, 3, [8000]]], data: zlib.deflateSync(Buffer.alloc(12000 * 8000 * 3)) };
+  const file = path.join(tmp, 'slow-page.tif');
+  fs.writeFileSync(file, makeTiff([small, big]));
+  const { app, page } = await launch(t, file, { RPHOTOS_LIMITS: '{"seconds":1}' });
+  await until(page, 'slow-page.tif');
+  await page.click('#page-next').catch(() => {});       // the window's process is ended while the click is being reported
+  const stopped = await recovered(app, 'slow-page.tif', 'problem');
+  assert.match(stopped.message, /took more than 1 second to show, so it was stopped/);
 });

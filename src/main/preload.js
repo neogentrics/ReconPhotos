@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld('photos', {
   drop: (file) => ipcRenderer.invoke('open-dropped', webUtils.getPathForFile(file)),
   step: (by) => ipcRenderer.invoke('step', by),
   shown: (id) => ipcRenderer.send('shown', id),
+  working: (id) => ipcRenderer.send('working', id),
   fullScreen: (on_) => ipcRenderer.invoke('full-screen', on_),
   saveSettings: (settings) => ipcRenderer.invoke('save-settings', settings),
   onPicture: on('picture'),
