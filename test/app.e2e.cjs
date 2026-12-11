@@ -593,16 +593,19 @@ test('every hostile file is refused in words, and the app carries on', async (t)
   assert.strictEqual(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length), 1);
 });
 
-test('turning to a page that takes too long is stopped by the time limit, and the app carries on', async (t) => {
-  // Page 2 is a very large picture (twelve thousand by eight thousand) packed to a few hundred kilobytes: it can only be
-  // opened by doing a great deal of work, which a one-second limit does not allow.
+test('turning to a page that never finishes is stopped by the time limit, and the app carries on', async (t) => {
+  // Page 2 is packed with Deflate. Once page 1 is up, the window's decompressor is replaced by one that never answers, so
+  // page 2 can't finish however fast the computer is. The page turn must start the time limit again, as a new picture does.
   const small = { fields: [[256, 4, [2]], [257, 4, [2]], [258, 3, [8]], [259, 3, [1]], [262, 3, [1]], [277, 3, [1]]], data: Buffer.alloc(4, 90) };
-  const big = { fields: [[256, 4, [12000]], [257, 4, [8000]], [258, 3, [8, 8, 8]], [259, 3, [8]], [262, 3, [2]], [277, 3, [3]], [278, 3, [8000]]], data: zlib.deflateSync(Buffer.alloc(12000 * 8000 * 3)) };
-  const file = path.join(tmp, 'slow-page.tif');
-  fs.writeFileSync(file, makeTiff([small, big]));
+  const packed = { ...small, fields: small.fields.map((f) => (f[0] === 259 ? [259, 3, [8]] : f)), data: zlib.deflateSync(Buffer.alloc(4, 90)) };
+  const file = path.join(tmp, 'stuck-page.tif');
+  fs.writeFileSync(file, makeTiff([small, packed]));
   const { app, page } = await launch(t, file, { RPHOTOS_LIMITS: '{"seconds":1}' });
-  await until(page, 'slow-page.tif');
+  await until(page, 'stuck-page.tif');
+  await page.waitForTimeout(1500);                       // longer than the limit: page 1's own limit is over, and it did not stop it
+  assert.strictEqual((await state(page)).shown, 'picture');
+  await page.evaluate(() => { window.DecompressionStream = function () { return { writable: new WritableStream(), readable: new ReadableStream({ pull: () => new Promise(() => {}) }) }; }; });
   await page.click('#page-next').catch(() => {});       // the window's process is ended while the click is being reported
-  const stopped = await recovered(app, 'slow-page.tif', 'problem');
+  const stopped = await recovered(app, 'stuck-page.tif', 'problem');
   assert.match(stopped.message, /took more than 1 second to show, so it was stopped/);
 });
