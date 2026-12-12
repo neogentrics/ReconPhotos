@@ -8,8 +8,9 @@ const OPENS = [
   ['JPEG', ['jpg', 'jpeg', 'jpe', 'jfif']], ['PNG, also animated', ['png', 'apng']], ['GIF, also animated', ['gif']],
   ['WebP', ['webp']], ['AVIF', ['avif']], ['JPEG XL', ['jxl']], ['BMP', ['bmp', 'dib']], ['Icon', ['ico']], ['Cursor', ['cur']],
   ['SVG', ['svg']], ['HEIC, with this computer’s HEVC decoder', ['heic', 'heif']],
+  ['TIFF, also with several pages', ['tif', 'tiff']], ['QOI', ['qoi']], ['TGA', ['tga', 'icb', 'vda', 'vst']], ['PNM, meaning PBM, PGM, PPM and PAM', ['pbm', 'pgm', 'ppm', 'pnm', 'pam']],
 ];
-const NOT_YET = [['TIFF', ['tif', 'tiff']], ['QOI', ['qoi']]];
+const NOT_YET = [['TIFF in the BigTIFF form, or with CMYK, fax or old-JPEG data', ['tif', 'tiff']], ['PFM (floating-point PNM)', ['pfm']]];
 const SUPPORTED = OPENS.flatMap(([, extensions]) => extensions);
 // Stepping through a folder stops at the kinds not opened yet too, so they are explained rather than silently missed.
 const EXTENSIONS = [...SUPPORTED, ...NOT_YET.flatMap(([, extensions]) => extensions)];

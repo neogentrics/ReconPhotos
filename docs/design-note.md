@@ -38,7 +38,8 @@ SVG is shown only as a picture (`<img>`), so its scripts and outside links never
 | SVG | Chromium, picture mode | Comes with Electron | None known |
 | JPEG XL | Chromium if Electron has it, else jxl-rs or jxl-oxide | Permissive | Offered royalty-free |
 | HEIC/HEIF | Our reader of the container, the computer's own decoder for the picture | Ours | **HEVC is patented**, see below |
-| TIFF, QOI, TGA, PNM, EXR, HDR, DDS | Rust decoders | MIT / Apache | None known; each checked when added |
+| TIFF, QOI, TGA, PNM | Our own readers (December 2026, see below) | Ours | None known; the specifications are public |
+| EXR, HDR, DDS | Rust decoders, or our own | MIT / Apache, or ours | None known; each checked when added |
 | PSD/PSB | ag-psd or a Rust reader | MIT | Adobe's format; we show the saved flattened picture, which some files lack |
 | KRA, ORA | Our reader of the preview inside the ZIP | Ours | None known |
 | Camera RAW, preview | Our reader of the embedded JPEG | Ours | The preview can be smaller than the real photo |
@@ -46,6 +47,16 @@ SVG is shown only as a picture (`<img>`), so its scripts and outside links never
 | Ultra HDR, motion photos | Chromium plus our reader | Ours | HDR needs an HDR screen; the clip in a motion photo may be HEVC, with the same limit as HEIC |
 
 Every licence above is checked again, for the exact version used, when the decoder is added. A GPL or AGPL decoder is not added without asking the owner first (the licence rule in `docs/app-suite.md` in rt-markdown-reader); the real licence is named before anything is turned down. LGPL parts ship as separate replaceable files with their licence and source.
+
+## The plain formats: our own readers (December 2026)
+
+TIFF, QOI, TGA and PNM are read by small readers of our own in plain JavaScript (`src/renderer/tiff.js`, `qoi.js`, `tga.js`, `pnm.js`, and `raster.js` for what they share), instead of the Rust decoders compiled to WebAssembly that this note first planned. Why: QOI, TGA and PNM are a few dozen lines each; TIFF is bigger but its parts are all well described, and Deflate inside it is unpacked by the window's own decompressor. No library means no outside licence to check, no bundle to build and pin, and no second sandbox to prove; the readers run in the sandboxed viewing window, under the same time limit and memory watch as everything else.
+
+- A reader never has a memory-corruption bug of the kind a C decoder has: JavaScript checks every read. What it can have is a wrong or slow answer, so each number in a file is checked before it is used, a size is claimed against the file's length and the limits before any memory is taken (a few bytes cannot claim a whole picture), a block can only unpack to the size its place in the picture gives it, and every loop moves forward.
+- The main process reads only each header (the size and page count), as before. A TGA has no magic number, so a file is called one only when its header is exactly right and the file is as long as it says.
+- Pages: a TIFF's pages are decoded one at a time, when asked for. Each page turn restarts the time limit (the window tells the main process it is starting work).
+- Not read yet, and said so on screen: BigTIFF, CMYK, Lab, fax (CCITT), old JPEG packing, decimal samples, PFM. 16-bit samples are brought down to 8. Colour profiles in TIFF are not applied (HEIC's are).
+- The readers are checked against files that other programs wrote (ImageMagick with libtiff, and ffmpeg), not only ones we wrote, and against made-up hostile files and thousands of scrambled copies (`test/hostile.test.cjs`).
 
 ## HEIC, said plainly
 
