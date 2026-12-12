@@ -80,5 +80,35 @@
     "portable": {
       "artifactName": "Recon-Photos-Portable-${version}.${ext}"
     }
+  },
+  "overrides": {
+    "tar": "^8.0.2",
+    "@electron/asar": "^4.3.4",
+    "app-builder-lib": {
+      "minimatch": "^11.0.8",
+      "@electron/universal": {
+        "dir-compare": {
+          "minimatch": "^3.0.5"
+        }
+      },
+      "ejs": {
+        "jake": {
+          "filelist": {
+            "minimatch": "^5.0.1"
+          }
+        }
+      },
+      "electron-builder-squirrel-windows": {
+        "electron-winstaller": {
+          "temp": {
+            "rimraf": {
+              "glob": {
+                "minimatch": "^3.1.1"
+              }
+            }
+          }
+        }
+      }
+    }
   }
 }
