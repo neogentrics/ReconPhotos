@@ -20,10 +20,11 @@ Read on 7 December 2026 from the pages linked. Which parts go in follows from el
 | [Nsis7z](https://nsis.sourceforge.io/Nsis7z_plug-in) plug-in, by Nik Medved | "follows 7-Zip source code license": [LGPL 2.1 or later](https://www.7-zip.org/license.txt) for most of it, parts BSD. Based on 7-Zip, (C) Igor Pavlov | Unpacking the app |
 | [StdUtils](https://github.com/lordmulder/stdutils) plug-in, (C) LoRd_MuldeR | LGPL 2.1 or later | Installer and portable file helpers |
 | [UAC](https://nsis.sourceforge.io/UAC_plug-in) plug-in, by Anders | zlib | Installer |
-| [WinShell](https://nsis.sourceforge.io/WinShell_plug-in) plug-in, by Anders | "Freeware". Its page gives no further licence text | Shortcuts |
 | [elevate 1.3.0](https://code.kliu.org/misc/elevate/), (c) Kai Liu | BSD 2-clause (text below), as recorded in [electron-builder's build script](https://github.com/electron-userland/electron-builder-binaries/blob/master/packages/nsis/assets/nsis-elevate.sh) | In the portable file only, and never run. 0.1.0-alpha.1 has it in the installer too |
 
 The LGPL's text ships with the installed app as `LGPL-2.1.txt` ([here](docs/licences/LGPL-2.1.txt)). The LGPL parts are used unchanged; their source is at the links above.
+
+The WinShell plug-in, which electron-builder's installer script uses to give the shortcuts an app id and to unpin them, gives only the word "Freeware" for a licence. It is not used: `npm run dist:win` first takes every call to it out of the installer script (`scripts/no-winshell.cjs`), and NSIS packs a plug-in only when the script calls it. The shortcuts are made and removed by NSIS itself.
 
 The nsProcess and SpiderBanner plug-ins state no licence. Our installer does not call them (SpiderBanner is for one-click installers only), so they are not packed.
 
