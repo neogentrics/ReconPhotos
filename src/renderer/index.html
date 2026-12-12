@@ -25,17 +25,11 @@
   <button type="button" class="tb-btn" id="rotate-left" aria-label="Rotate left" title="Rotate left (Shift+R). The file is not changed.">⟲</button>
   <button type="button" class="tb-btn" id="rotate-right" aria-label="Rotate right" title="Rotate right (R). The file is not changed.">⟳</button>
   <button type="button" class="tb-btn" id="full" title="Full screen (F)">Full screen</button>
-  <label class="first-pick"><span>Theme</span> <select id="theme"></select></label>
-  <label><span>Look</span> <select id="look">
-      <option value="solid">Solid</option>
-      <option value="metallic">Metallic</option>
-      <option value="glass">Glass</option>
-      <option value="crystal">Crystal</option>
-    </select>
-  </label>
+  <button type="button" class="tb-btn first-pick" id="theme-button" aria-haspopup="dialog" aria-expanded="false" aria-controls="theme-menu" title="Theme and look">Theme</button>
 </header>
+<div class="popover theme-menu" id="theme-menu" role="dialog" aria-label="Theme and look" hidden></div>
 <main id="stage">
-  <div class="message page" id="message">
+  <div class="message popover page" id="message">
     <h2 id="message-title">No picture open</h2>
     <p id="message-text">Press Open, or drop a picture on this window.</p>
     <p id="message-types"></p>

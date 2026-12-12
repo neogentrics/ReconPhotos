@@ -130,31 +130,61 @@ function fullScreen(on) {
   draw();
 }
 
+const LOOKS = [['solid', 'Solid'], ['metallic', 'Metallic'], ['glass', 'Glass'], ['crystal', 'Crystal']];
+
+/** The theme picker: one pop-up with the look row and one plain wrapped list of themes, grouped under their names. */
 function setUpLooks(list, saved) {
-  const picker = $('theme');
-  const lookPicker = $('look');
-  const add = (parent, value, label) => parent.append(new Option(label, value));
-  add(picker, 'auto', 'Auto');
-  for (const group of list.groups) {
-    const box = document.createElement('optgroup');
-    box.label = group.label;
-    for (const t of list.themes.filter((x) => x.group === group.id)) add(box, t.id, t.label);
-    picker.append(box);
-  }
+  const button = $('theme-button');
+  const menu = $('theme-menu');
   const known = list.themes.find((t) => t.id === saved.theme || t.aliases.includes(saved.theme));
-  picker.value = known ? known.id : 'auto';
-  lookPicker.value = ['solid', 'metallic', 'glass', 'crystal'].includes(saved.look) ? saved.look : 'solid';
+  const choice = { theme: known ? known.id : 'auto', look: LOOKS.some(([id]) => id === saved.look) ? saved.look : 'solid' };
   const dark = window.matchMedia('(prefers-color-scheme: dark)');
+  const make = (tag, className, text) => { const e = document.createElement(tag); if (className) e.className = className; if (text) e.textContent = text; return e; };
+  const row = (key, className) => { const r = make('div', `seg ${className}`.trim()); r.dataset.key = key; return r; };
+  const pick = (key, value, label, theme) => {
+    const b = make('button'); b.type = 'button'; b.dataset.value = value;
+    if (theme) { const sw = make('span', 'theme-sw'); sw.setAttribute('aria-hidden', 'true'); for (const [k, v] of Object.entries({ desk: theme.swatch.desk, page: theme.swatch.page, accent: theme.swatch.accent })) sw.style.setProperty(`--sw-${k}`, v); b.append(sw); }
+    b.append(make('span', '', label));
+    return b;
+  };
+  const lookRow = row('look', 'looks');
+  for (const [id, label] of LOOKS) lookRow.append(pick('look', id, label));
+  menu.append(make('div', 'pop-label', 'Look'), lookRow);
+  const autoRow = row('theme', 'seg-themes'); autoRow.append(pick('theme', 'auto', 'Auto'));
+  menu.append(make('div', 'pop-label', 'Theme'), autoRow);
+  for (const group of list.groups) {
+    const themes = list.themes.filter((x) => x.group === group.id);
+    const r = row('theme', 'seg-themes');
+    for (const t of themes) r.append(pick('theme', t.id, t.label, t));
+    if (themes.some((t) => t.label.length > 14)) r.style.gridTemplateColumns = '1fr';   // long names get a row each, so none is cut short
+    if (group.id === 'shared') autoRow.append(...r.children); else menu.append(make('div', 'pop-label', group.label), r);
+  }
+  const mark = () => {
+    for (const b of menu.querySelectorAll('.seg button')) { const on = b.dataset.value === choice[b.parentElement.dataset.key]; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); }
+  };
   const apply = () => {
-    const theme = list.themes.find((t) => (picker.value === 'auto' ? t.tone === (dark.matches ? 'dark' : 'light') : t.id === picker.value));
+    const theme = list.themes.find((t) => (choice.theme === 'auto' ? t.tone === (dark.matches ? 'dark' : 'light') : t.id === choice.theme));
     const root = document.documentElement;
     root.dataset.theme = theme.id;
     root.dataset.tone = theme.tone;
-    root.dataset.surface = theme.flat ? 'solid' : lookPicker.value;
+    root.dataset.surface = theme.flat ? 'solid' : choice.look;
+    mark();
   };
-  const changed = () => { apply(); window.photos.saveSettings({ theme: picker.value, look: lookPicker.value }); };
-  picker.addEventListener('change', changed);
-  lookPicker.addEventListener('change', changed);
+  menu.addEventListener('click', (e) => {
+    const b = e.target.closest('.seg button');
+    if (!b) return;
+    choice[b.parentElement.dataset.key] = b.dataset.value;
+    apply();
+    window.photos.saveSettings({ theme: choice.theme, look: choice.look });
+  });
+  const open = (on) => {
+    menu.hidden = !on;
+    button.setAttribute('aria-expanded', String(on));
+    if (on) menu.querySelector('.seg button.active')?.focus();
+  };
+  button.addEventListener('click', () => open(menu.hidden));
+  document.addEventListener('click', (e) => { if (!menu.hidden && !menu.contains(e.target) && e.target !== button) open(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { open(false); button.focus(); } });
   dark.addEventListener('change', apply);
   apply();
 }
