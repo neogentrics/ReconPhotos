@@ -48,7 +48,7 @@ Goal: Open what other viewers don't.
 Status: planned
 Goal: The first official release: opens everything on the list safely, on all three systems, and is good enough to use every day. The owner moved the thumbnail strip, info panel and default-viewer offer to v1.1 on 9 December so this comes out sooner.
 
-- [ ] Linux and macOS builds (called untested until someone has run them)
+- [~] Linux and macOS builds (called untested until someone has run them)
 - [ ] The standard Recon update card, with the update question on first start
 - [ ] Help, keyboard shortcuts and screen-reader labels
 - [ ] Automated hostile-file testing of every decoder before release

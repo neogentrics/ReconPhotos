@@ -16,7 +16,9 @@
     "test:app": "node --test --test-timeout=300000 --test-force-exit test/app.e2e.cjs",
     "theme:check": "node scripts/theme-sync.mjs v0.5.0 --check",
     "step-zero": "electron scripts/step-zero/probe.cjs",
-    "dist:win": "electron-builder --win --x64 --publish never"
+    "dist:win": "electron-builder --win --x64 --publish never",
+    "dist:linux": "electron-builder --linux deb AppImage --x64 --publish never -c.productName=Recon-Photos",
+    "dist:mac": "electron-builder --mac dmg --arm64 --x64 --publish never"
   },
   "devDependencies": {
     "electron": "^45.3.3",
@@ -79,6 +81,33 @@
     },
     "portable": {
       "artifactName": "Recon-Photos-Portable-${version}.${ext}"
+    },
+    "linux": {
+      "target": [
+        "deb",
+        "AppImage"
+      ],
+      "icon": "build/icon.png",
+      "executableName": "recon-photos",
+      "category": "Graphics",
+      "synopsis": "One safe picture viewer",
+      "artifactName": "Recon-Photos-${version}-linux-${arch}.${ext}",
+      "desktop": {
+        "entry": {
+          "Name": "Recon Photos"
+        }
+      }
+    },
+    "mac": {
+      "target": "dmg",
+      "icon": "build/icon.png",
+      "category": "public.app-category.photography",
+      "identity": null,
+      "hardenedRuntime": false,
+      "artifactName": "Recon-Photos-${version}-mac-${arch}.${ext}"
+    },
+    "deb": {
+      "afterInstall": "build/linux-after-install.sh"
     }
   }
 }
