@@ -89,3 +89,83 @@ jobs:
           $picture = (Get-Item test/pictures/a.jpg).FullName
           $run = Start-Process $portable -ArgumentList '--smoke', "`"$picture`"" -Wait -PassThru
           if ($run.ExitCode -ne 0) { throw "the portable file said $($run.ExitCode)" }
+
+  linux:
+    name: Linux package and portable file
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run dist:linux
+      # Kept before any test of them, as for Windows. Unsigned; nothing here is published.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recon-photos-linux
+          path: |
+            dist/*.deb
+            dist/*.AppImage
+          if-no-files-found: error
+          retention-days: 14
+      # Installed the way a person installs it. The package sets up Electron's sandbox helper itself, so nothing
+      # is done to it here, and no job turns the sandbox off.
+      - name: The package installs, and the installed app works with the sandbox on
+        timeout-minutes: 12
+        run: |
+          sudo apt-get install -y ./dist/Recon-Photos-*-linux-amd64.deb
+          app="/opt/Recon Photos"
+          test -x "$app/recon-photos" || { echo 'the app was not installed'; ls -la "$app"; exit 1; }
+          for f in LICENSE.txt THIRD_PARTY_NOTICES.md LICENSES.chromium.html LGPL-2.1.txt; do
+            test -f "$app/$f" || { echo "$f was not installed"; exit 1; }
+          done
+          test "$(stat -c %a "$app/chrome-sandbox")" = 4755 || { echo 'the sandbox helper is not set up'; stat "$app/chrome-sandbox"; exit 1; }
+          RPHOTOS_APP="$app/recon-photos" xvfb-run -a npm run test:app
+      - name: The portable file opens a picture, sandbox on
+        timeout-minutes: 5
+        run: |
+          file=$(ls dist/Recon-Photos-*-linux-x86_64.AppImage dist/Recon-Photos-*-linux-x64.AppImage 2>/dev/null | head -1)
+          test -n "$file" || { ls dist; exit 1; }
+          chmod +x "$file"
+          APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a "$file" --smoke "$PWD/test/pictures/a.jpg"
+
+  mac:
+    name: macOS disk image
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # Not signed and not notarised: the owner has no Apple developer account set up yet.
+      - run: npm run dist:mac
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recon-photos-mac
+          path: dist/*.dmg
+          if-no-files-found: error
+          retention-days: 14
+      # Opened and dragged to Applications the way a person does it, then used by the same tests as the source.
+      - name: The disk image installs, and the installed app works with the sandbox on
+        timeout-minutes: 12
+        run: |
+          arch=$(uname -m); case "$arch" in arm64) name=arm64;; *) name=x64;; esac
+          dmg=$(ls dist/Recon-Photos-*-mac-$name.dmg)
+          hdiutil attach "$dmg" -mountpoint /Volumes/ReconPhotos -nobrowse -quiet
+          cp -R "/Volumes/ReconPhotos/Recon Photos.app" /Applications/
+          hdiutil detach /Volumes/ReconPhotos -quiet
+          app="/Applications/Recon Photos.app"
+          codesign -dv "$app" 2>&1 | head -5 || true
+          find "$app" -maxdepth 3 \( -name 'LICENSE*' -o -name 'THIRD_PARTY*' -o -name 'LGPL*' \) | sort
+          for f in LICENSE.txt THIRD_PARTY_NOTICES.md LGPL-2.1.txt; do
+            test -f "$app/Contents/$f" || { echo "$f was not installed"; exit 1; }
+          done
+          RPHOTOS_APP="$app/Contents/MacOS/Recon Photos" npm run test:app
