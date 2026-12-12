@@ -143,7 +143,7 @@ function setUpLooks(list, saved) {
   }
   const known = list.themes.find((t) => t.id === saved.theme || t.aliases.includes(saved.theme));
   picker.value = known ? known.id : 'auto';
-  lookPicker.value = ['solid', 'metallic', 'glass'].includes(saved.look) ? saved.look : 'solid';
+  lookPicker.value = ['solid', 'metallic', 'glass', 'crystal'].includes(saved.look) ? saved.look : 'solid';
   const dark = window.matchMedia('(prefers-color-scheme: dark)');
   const apply = () => {
     const theme = list.themes.find((t) => (picker.value === 'auto' ? t.tone === (dark.matches ? 'dark' : 'light') : t.id === picker.value));

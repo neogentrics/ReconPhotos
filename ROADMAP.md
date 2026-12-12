@@ -40,7 +40,7 @@ Goal: Open what other viewers don't.
 - [x] If the computer has no HEIC decoder, say so and show how to add the system's own (the advice itself has not been tried)
 - [ ] TIFF, including files with several pages
 - [ ] QOI, TGA and the PNM family
-- [ ] Take recon-theme v0.5.0 before the next release, as the owner asked on 8 December: link `buttons.css` after our own styles, check our own button class names, and add the Crystal look. No release goes out without it (see `docs/app-suite.md` in rt-markdown-reader, "Theme v0.5.0")
+- [x] Take recon-theme v0.5.0, as the owner asked on 8 December: `buttons.css` is linked after our own styles and the looks, our button names (`.tb-btn`, `.tb-primary`) are the ones it knows, and Crystal is the fourth look. A test measures every button in every theme and look from a picture of the real window (3:1 against the bar, words 4.5:1, each with a 0.2 margin); the one-theme Colour-safe/Sapphire switch is not offered, as the app has no Colour-safe setting. No release goes out without it (see `docs/app-suite.md` in rt-markdown-reader, "Theme v0.5.0")
 - [~] Correct colours from the picture's colour profile (HEIC, tested with a stand-in decoder)
 - [~] Correct way up from the camera's rotation tag (HEIC, tested with a stand-in decoder)
 

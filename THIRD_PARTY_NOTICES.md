@@ -8,7 +8,7 @@ Recon Photos is proprietary (see [LICENSE](LICENSE)). It includes open-source co
 |---|---|---|
 | Electron 45 | MIT (read from the package's `LICENSE`) | The window |
 | Chromium and what it carries, inside Electron | Chromium's own notices, which come with Electron as `LICENSES.chromium.html` and must ship with the app. Includes FFmpeg under the LGPL | Decoding the pictures |
-| recon-theme v0.4.0 (Recon Towers' own) | Recon Towers' own, proprietary | The shared looks, copied under `src/renderer/shared/theme/` and locked by `theme.lock` |
+| recon-theme v0.5.0 (Recon Towers' own) | Recon Towers' own, proprietary | The shared looks, copied under `src/renderer/shared/theme/` and locked by `theme.lock` |
 
 ## In the Windows installer and portable file
 
