@@ -431,6 +431,8 @@ test('every theme and look: buttons stand apart from the bar, and their words ca
   const list = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'shared', 'theme', 'themes.json'), 'utf8'));
   const { page } = await launch(t, path.join(folder, 'a.jpg'));
   await until(page, 'a.jpg');
+  // The page buttons are hidden until a picture has pages: show them here, so they are measured like the rest
+  await page.evaluate(() => document.querySelectorAll('.toolbar .tb-btn[hidden]').forEach((b) => { b.hidden = false; }));
   await page.evaluate(() => { window.__pixels = async (b64, points) => {
     const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
     const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
