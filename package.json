@@ -100,6 +100,9 @@
       "identity": null,
       "hardenedRuntime": false,
       "artifactName": "Recon-Photos-${version}-mac-${arch}.${ext}"
+    },
+    "deb": {
+      "afterInstall": "build/linux-after-install.sh"
     }
   }
 }

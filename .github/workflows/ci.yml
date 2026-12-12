@@ -111,8 +111,8 @@ jobs:
             dist/*.AppImage
           if-no-files-found: error
           retention-days: 14
-      # Installed the way a person installs it. The package sets up Electron's sandbox helper itself, so nothing
-      # is done to it here, and no job turns the sandbox off.
+      # Installed the way a person installs it. The package sets up Electron's sandbox helper itself (build/linux-after-install.sh),
+      # so nothing is done to it here, and no job turns the sandbox off.
       - name: The package installs, and the installed app works with the sandbox on
         timeout-minutes: 12
         run: |
@@ -165,7 +165,7 @@ jobs:
           app="/Applications/Recon Photos.app"
           codesign -dv "$app" 2>&1 | head -5 || true
           find "$app" -maxdepth 3 \( -name 'LICENSE*' -o -name 'THIRD_PARTY*' -o -name 'LGPL*' \) | sort
-          for f in LICENSE.txt THIRD_PARTY_NOTICES.md LGPL-2.1.txt; do
+          for f in LICENSE.txt THIRD_PARTY_NOTICES.md LGPL-2.1.txt Resources/LICENSES.chromium.html Resources/LICENSE.electron.txt; do
             test -f "$app/Contents/$f" || { echo "$f was not installed"; exit 1; }
           done
           RPHOTOS_APP="$app/Contents/MacOS/Recon Photos" npm run test:app
