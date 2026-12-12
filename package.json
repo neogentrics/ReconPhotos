@@ -16,6 +16,7 @@
     "test:app": "node --test --test-timeout=300000 --test-force-exit test/app.e2e.cjs",
     "theme:check": "node scripts/theme-sync.mjs v0.5.0 --check",
     "step-zero": "electron scripts/step-zero/probe.cjs",
+    "predist:win": "node scripts/no-winshell.cjs",
     "dist:win": "electron-builder --win --x64 --publish never"
   },
   "devDependencies": {
