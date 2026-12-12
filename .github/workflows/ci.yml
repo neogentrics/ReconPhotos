@@ -117,7 +117,7 @@ jobs:
         timeout-minutes: 12
         run: |
           sudo apt-get install -y ./dist/Recon-Photos-*-linux-amd64.deb
-          app="/opt/Recon Photos"
+          app="/opt/Recon-Photos"
           test -x "$app/recon-photos" || { echo 'the app was not installed'; ls -la "$app"; exit 1; }
           for f in LICENSE.txt THIRD_PARTY_NOTICES.md LICENSES.chromium.html LGPL-2.1.txt; do
             test -f "$app/$f" || { echo "$f was not installed"; exit 1; }

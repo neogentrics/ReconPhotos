@@ -17,7 +17,7 @@
     "theme:check": "node scripts/theme-sync.mjs v0.4.0 --check",
     "step-zero": "electron scripts/step-zero/probe.cjs",
     "dist:win": "electron-builder --win --x64 --publish never",
-    "dist:linux": "electron-builder --linux deb AppImage --x64 --publish never",
+    "dist:linux": "electron-builder --linux deb AppImage --x64 --publish never -c.productName=Recon-Photos",
     "dist:mac": "electron-builder --mac dmg --arm64 --x64 --publish never"
   },
   "devDependencies": {
@@ -91,7 +91,12 @@
       "executableName": "recon-photos",
       "category": "Graphics",
       "synopsis": "One safe picture viewer",
-      "artifactName": "Recon-Photos-${version}-linux-${arch}.${ext}"
+      "artifactName": "Recon-Photos-${version}-linux-${arch}.${ext}",
+      "desktop": {
+        "entry": {
+          "Name": "Recon Photos"
+        }
+      }
     },
     "mac": {
       "target": "dmg",
