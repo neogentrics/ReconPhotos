@@ -123,6 +123,8 @@ jobs:
             test -f "$app/$f" || { echo "$f was not installed"; exit 1; }
           done
           test "$(stat -c %a "$app/chrome-sandbox")" = 4755 || { echo 'the sandbox helper is not set up'; stat "$app/chrome-sandbox"; exit 1; }
+          # Started plainly first, so that if it cannot start, what it says is in this log
+          xvfb-run -a "$app/recon-photos" --smoke "$PWD/test/pictures/a.jpg"
           RPHOTOS_APP="$app/recon-photos" xvfb-run -a npm run test:app
       - name: The portable file opens a picture, sandbox on
         timeout-minutes: 5
