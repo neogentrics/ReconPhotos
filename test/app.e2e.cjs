@@ -225,6 +225,14 @@ test('the shared themes, light and dark, are picked and remembered', async (t) =
 test('every look reaches every surface: bar, status bar, card, dialog, theme pop-up and its list', async (t) => {
   const { page } = await launch(t, path.join(folder, 'a.jpg'));
   await until(page, 'a.jpg');
+  // A computer may ask for less see-through (the macOS test machines do), and then Glass stays flat on purpose. So the test
+  // says what is asked, the same on every system, and checks both: the looks as drawn, and Glass giving way when asked.
+  const cdp = await page.context().newCDPSession(page);
+  const transparency = async (value) => {
+    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value }, { name: 'prefers-contrast', value: 'no-preference' }, { name: 'forced-colors', value: 'none' }] });
+    assert.ok(await page.evaluate((v) => matchMedia(`(prefers-reduced-transparency: ${v})`).matches, value), 'the preference was not taken');
+  };
+  await transparency('no-preference');
   await page.click('#theme-button');
   await page.evaluate(() => { document.getElementById('message').hidden = false; document.getElementById('types').show(); });
   const surfaces = {
@@ -256,6 +264,11 @@ test('every look reaches every surface: bar, status bar, card, dialog, theme pop
   assert.deepStrictEqual(nested, [], 'a scroll box inside the theme pop-up');
   t.diagnostic(`${list.themes.filter((x) => !x.flat).length} themes x 3 looks x ${Object.keys(surfaces).length} surfaces read`);
   assert.deepStrictEqual(unchanged, [], 'surfaces a look left as Solid has them');
+  await transparency('reduce');
+  const [night] = list.themes.filter((x) => x.id === 'dark');
+  // The chosen theme is a button: it keeps its sheen, which is not see-through
+  const panes = async (look) => { const got = await read(night, look); delete got['chosen theme']; return got; };
+  assert.deepStrictEqual(await panes('glass'), await panes('solid'), 'with less see-through asked for, the panes stay as Solid has them');
 });
 
 // Asked of the system and of Electron, not of our own settings. Linux: the viewing process is under a seccomp filter.
