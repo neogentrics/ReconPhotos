@@ -475,3 +475,42 @@ test('every theme and look: buttons stand apart from the bar, and their words ca
   t.diagnostic(`${measured} buttons measured, ${failures.length} under the line`);
   assert.deepStrictEqual(failures, []);
 });
+
+// ---- Broken and hostile files for the decoders we did not write (Chromium's). Each one in turn must end with a picture or a
+// message, within the limits, and a good picture must open afterwards. A decoder may make something of a damaged file, so
+// which of the two is not asked, except where the file claims to be far too big.
+test('broken and hostile files of every kind the engine decodes end in a picture or a message, and the app carries on', async (t) => {
+  const dir = fs.mkdtempSync(path.join(tmp, 'hostile-engine-'));
+  const files = require('./hostile-engine.cjs').make();
+  // Numbered, so the folder is stepped through in this order
+  const names = files.map(([name, bytes], i) => { const n = `${String(i + 1).padStart(3, '0')}-${name}`; fs.writeFileSync(path.join(dir, n), bytes); return n; });
+  fs.copyFileSync(path.join(folder, 'a.jpg'), path.join(dir, '999-fine.jpg'));
+  const { app } = await launch(t, path.join(dir, names[0]), {}, false);
+  const window = (js) => app.evaluate(async ({ BrowserWindow }, code) => {
+    const { webContents } = BrowserWindow.getAllWindows()[0];
+    if (webContents.isCrashed() || webContents.isLoading()) return null;
+    return Promise.race([webContents.executeJavaScript(code), new Promise((done) => setTimeout(done, 500, null))]);
+  }, js).catch(() => null);
+  const settled = async (name) => {
+    const end = Date.now() + 40000;
+    let last;
+    while (Date.now() < end) {
+      last = await window(`({ shown: document.documentElement.dataset.shown, name: document.getElementById('name')?.textContent, message: document.getElementById('message-text')?.textContent })`);
+      if (last?.name === name && ['picture', 'problem'].includes(last.shown)) return last;
+      await new Promise((done) => setTimeout(done, 100));
+    }
+    throw new Error(`${name} neither showed nor gave a message: ${JSON.stringify(last)}`);
+  };
+  const tally = { picture: 0, problem: 0 };
+  const stopped = [];
+  for (const [i, name] of [...names, '999-fine.jpg'].entries()) {
+    if (i) await window("document.getElementById('next').click()");
+    const got = await settled(name);
+    tally[got.shown] += 1;
+    if (got.shown === 'problem') assert.ok(got.message.length > 10, `${name}: a message with nothing in it`);
+    if (/claims-huge/.test(name)) assert.match(got.message, /safety limit/, name);
+    if (/made the viewer stop|too much memory|took more than/.test(got.shown === 'problem' ? got.message : '')) stopped.push(`${name}: ${got.message}`);
+  }
+  assert.strictEqual((await settled('999-fine.jpg')).shown, 'picture');
+  t.diagnostic(`${names.length} hostile files: ${tally.picture - 1} shown, ${tally.problem} said why; stopped by a limit or a crash: ${stopped.length ? stopped.join('; ') : 'none'}`);
+});

@@ -51,7 +51,7 @@ Goal: The first official release: opens everything on the list safely, on all th
 - [ ] Linux and macOS builds (called untested until someone has run them)
 - [ ] The standard Recon update card, with the update question on first start
 - [ ] Help, keyboard shortcuts and screen-reader labels
-- [ ] Automated hostile-file testing of every decoder before release
+- [~] Automated hostile-file testing of every decoder before release (HEIC reader, header reader and the decoders inside Chromium: cut, scrambled and lying files, in the real window and in unit tests)
 - [ ] Third-party notices for every decoder
 
 ## v1.1 | Comforts and phone photos
