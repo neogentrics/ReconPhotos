@@ -27,6 +27,14 @@ jobs:
         with:
           name: recon-photos-windows
           path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: recon-photos-linux
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: recon-photos-mac
+          path: dist
       - name: Create the draft, with exactly the files tested above
         env:
           GH_TOKEN: ${{ github.token }}
@@ -34,7 +42,7 @@ jobs:
           tag="v$(node -p "require('./package.json').version")"
           if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "$tag" ]; then echo "the tag and package.json disagree"; exit 1; fi
           if gh release view "$tag" >/dev/null 2>&1; then echo "a release or draft for $tag is already there"; exit 1; fi
-          (cd dist && sha256sum *.exe > SHA256SUMS.txt)
+          (cd dist && sha256sum *.exe *.deb *.AppImage *.dmg > SHA256SUMS.txt && for f in Recon-Photos-Portable-*.exe; do sha256sum "$f" > "$f.sha256"; done)
           pre=""; case "$tag" in *-*) pre="--prerelease";; esac
-          gh release create "$tag" dist/*.exe dist/SHA256SUMS.txt --draft $pre --target "$GITHUB_SHA" \
+          gh release create "$tag" dist/*.exe dist/*.deb dist/*.AppImage dist/*.dmg dist/*.sha256 dist/SHA256SUMS.txt --draft $pre --target "$GITHUB_SHA" \
             --title "Recon Photos ${tag#v}" --notes-file "docs/releases/$tag.md"
