@@ -56,9 +56,15 @@ function end(why) {
   win.webContents.forcefullyCrashRenderer();
 }
 
+/** The time limit, started (again) for the picture or page being put together. */
+function armTimer(name) {
+  clearTimeout(timer);
+  timer = setTimeout(() => end({ name, message: `This picture took more than ${limits.seconds} ${limits.seconds === 1 ? 'second' : 'seconds'} to show, so it was stopped.` }), limits.seconds * 1000);
+}
+
 function guard(name) {
   stopGuard();
-  timer = setTimeout(() => end({ name, message: `This picture took more than ${limits.seconds} ${limits.seconds === 1 ? 'second' : 'seconds'} to show, so it was stopped.` }), limits.seconds * 1000);
+  armTimer(name);
   watch = setInterval(() => {
     const pid = win.webContents.getOSProcessId();
     const used = app.getAppMetrics().find((m) => m.pid === pid)?.memory.workingSetSize / 1024;
@@ -216,6 +222,8 @@ function start() {
     return show();
   });
   ipcMain.on('shown', (event, id) => { if (id === turn) clearTimeout(timer); });
+  // The window is about to put together another page of the same picture: the time limit starts again.
+  ipcMain.on('working', (event, id) => { if (id === turn && list.files[list.index]) armTimer(path.basename(list.files[list.index])); });
   ipcMain.handle('full-screen', (event, on) => win.setFullScreen(Boolean(on)));
   ipcMain.handle('save-settings', (event, settings) => saveSettings(settings));
 

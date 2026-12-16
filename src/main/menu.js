@@ -18,7 +18,7 @@ function menuTemplate({ send, about, version, mac = false }) {
         item('full', 'Full Screen', 'F'),
       ],
     },
-    { label: '&Go', submenu: [item('previous', 'Previous Picture', 'Left'), item('next', 'Next Picture', 'Right')] },
+    { label: '&Go', submenu: [item('previous', 'Previous Picture', 'Left'), item('next', 'Next Picture', 'Right'), line, item('page-previous', 'Previous Page', '['), item('page-next', 'Next Page', ']')] },
     { label: '&Help', submenu: [item('types', 'Supported File Types', 'F1'), ...(mac ? [] : [line, aboutItem])] },
   ];
 }

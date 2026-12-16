@@ -9,6 +9,7 @@ Recon Photos is proprietary (see [LICENSE](LICENSE)). It includes open-source co
 | Electron 45 | MIT (read from the package's `LICENSE`) | The window |
 | Chromium and what it carries, inside Electron | Chromium's own notices, which come with Electron as `LICENSES.chromium.html` and must ship with the app. Includes FFmpeg under the LGPL | Decoding the pictures |
 | recon-theme v0.5.0 (Recon Towers' own) | Recon Towers' own, proprietary | The shared looks, copied under `src/renderer/shared/theme/` and locked by `theme.lock` |
+| Readers for TIFF, QOI, TGA, PNM and the HEIF container (`src/renderer/tiff.js`, `qoi.js`, `tga.js`, `pnm.js`, `heif.js`) | Recon Towers' own, proprietary. Written for this app from the published format descriptions (TIFF 6.0 and Adobe's Technical Note 2, the QOI specification, the TGA 2.0 specification, the Netpbm format pages); no code was taken from any library. Deflate inside a TIFF is unpacked by the window's own decompressor (Chromium) | Opening those pictures |
 
 ## In the Windows installer and portable file
 
@@ -58,4 +59,4 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 | electron-builder 26.18.0 | MIT (read from the package) | Making the installer and the portable file |
 | 7-Zip, downloaded by electron-builder | LGPL (read from its `COPYING` in the build) | Packing, on the build machine |
 
-The pictures under `test/pictures/` and `test/heic/` were made for these tests and are ours. Those in `test/heic/` were encoded with ffmpeg and x265 on a developer's computer (`scripts/make-test-heic.py`); neither is part of the app or of this repository.
+The pictures under `test/pictures/`, `test/heic/` and `test/formats/` were made for these tests and are ours. Those in `test/formats/` were made with ImageMagick and ffmpeg on a developer's computer, or written by `scripts/make-test-formats.py` (neither program is part of the app or of this repository), so the readers are checked against files they did not write. The hostile files are made by `test/hostile-files.cjs` while the tests run. Those in `test/heic/` were encoded with ffmpeg and x265 on a developer's computer (`scripts/make-test-heic.py`); neither is part of the app or of this repository.
