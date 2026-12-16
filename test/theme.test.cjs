@@ -57,16 +57,33 @@ test('buttons.css is linked last, and every button has a class the theme styles'
   assert.deepStrictEqual(sheets, ['theme.css', 'style.css', 'glass.css', 'metallic.css', 'crystal.css', 'buttons.css']);
   const buttons = [...html.matchAll(/<button\b[^>]*>/g)].map((m) => m[0]);
   assert.ok(buttons.length > 0);
-  for (const tag of buttons) assert.match(tag, /class="tb-btn( tb-primary)?"/, `a button the theme does not style: ${tag}`);
+  for (const tag of buttons) assert.match(tag, /class="tb-btn( [\w-]+)*"/, `a button the theme does not style: ${tag}`);
   const css = fs.readFileSync(path.join(SHARED, 'buttons.css'), 'utf8');
   for (const name of ['.tb-btn', '.tb-primary']) assert.ok(css.includes(name), `buttons.css knows ${name}`);
 });
 
 test('every look in the picker has its stylesheet, and Crystal is offered', () => {
-  const html = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'index.html'), 'utf8');
-  const looks = [...html.matchAll(/<option value="(\w+)">/g)].map((m) => m[1]);
+  const app = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'app.js'), 'utf8');
+  const looks = [...app.match(/const LOOKS = \[(.*?)\];/s)[1].matchAll(/\['(\w+)'/g)].map((m) => m[1]);
   assert.deepStrictEqual(looks, ['solid', 'metallic', 'glass', 'crystal']);
   for (const look of looks.filter((l) => l !== 'solid')) {
     assert.ok(fs.readFileSync(path.join(SHARED, `${look}.css`), 'utf8').includes(`data-surface="${look}"`), `${look}.css styles its look`);
+  }
+});
+
+// Owner finding, 12 December (Audio Studio 1.5.0): a look has to reach every surface through the shared tokens. Two ways an app
+// stops it: a colour written into its own CSS, and an id selector that sets a surface's background or edge (an id outweighs
+// the looks' selectors). Neither is allowed in style.css. Black behind a picture in full screen is the one colour written
+// out, on purpose: pictures are looked at on black, whatever the theme.
+test('our own style.css has no colour of its own and no id rule that paints a surface', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'style.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selector: m[1].trim(), body: m[2] }));
+  const allowed = (selector) => selector === 'body.full #stage';
+  for (const { selector, body } of rules) {
+    if (allowed(selector)) continue;
+    assert.doesNotMatch(body, /#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(|\boklch\(|\blab\(/i, `a colour of its own in "${selector}"`);
+    if (/#[\w-]/.test(selector.replace(/\[[^\]]*\]/g, ''))) {
+      assert.doesNotMatch(body, /(^|[;\s])(background[\w-]*|border[\w-]*|box-shadow|backdrop-filter)\s*:/, `an id rule paints a surface: "${selector}"`);
+    }
   }
 });

@@ -38,20 +38,20 @@ Goal: Open what other viewers don't.
 
 - [~] HEIC and HEIF (iPhone and many Android phones) (a tiled test file really decodes on macOS; not yet shown on Windows or Linux, and no phone photo tried)
 - [x] If the computer has no HEIC decoder, say so and show how to add the system's own (the advice itself has not been tried)
-- [ ] TIFF, including files with several pages
-- [ ] QOI, TGA and the PNM family
+- [x] TIFF, including files with several pages (plain, LZW, Deflate, PackBits and JPEG packing; strips and tiles; 1 to 16 bits; black-and-white, grey, palette, RGB and RGB with see-through; either byte order; the way-up tag; page buttons, `[` and `]`. Not yet, and said so on screen: BigTIFF, CMYK, Lab, fax packing, old JPEG packing, decimal samples. Colour profiles are not applied yet. JPEG packing is tested in the app only, since it uses the window's own JPEG decoder)
+- [x] QOI, TGA and the PNM family (QOI; TGA plain or run-length, colour-mapped, grey, 15 to 32 bits, any corner to start; PBM, PGM, PPM in text or bytes up to 16 bits, and PAM. Not yet: PFM, the floating-point kind). Our own readers, from the published descriptions; no outside code
 - [x] Take recon-theme v0.5.0, as the owner asked on 8 December: `buttons.css` is linked after our own styles and the looks, our button names (`.tb-btn`, `.tb-primary`) are the ones it knows, and Crystal is the fourth look. A test measures every button in every theme and look from a picture of the real window (3:1 against the bar, words 4.5:1, each with a 0.2 margin); the one-theme Colour-safe/Sapphire switch is not offered, as the app has no Colour-safe setting. No release goes out without it (see `docs/app-suite.md` in rt-markdown-reader, "Theme v0.5.0")
 - [~] Correct colours from the picture's colour profile (HEIC, tested with a stand-in decoder)
-- [~] Correct way up from the camera's rotation tag (HEIC, tested with a stand-in decoder)
+- [~] Correct way up from the camera's rotation tag (HEIC, tested with a stand-in decoder; TIFF, tested in the real window)
 
 ## v1.0 | First release
 Status: planned
 Goal: The first official release: opens everything on the list safely, on all three systems, and is good enough to use every day. The owner moved the thumbnail strip, info panel and default-viewer offer to v1.1 on 9 December so this comes out sooner.
 
-- [ ] Linux and macOS builds (called untested until someone has run them)
+- [~] Linux and macOS builds (called untested until someone has run them)
 - [ ] The standard Recon update card, with the update question on first start
 - [ ] Help, keyboard shortcuts and screen-reader labels
-- [~] Automated hostile-file testing of every decoder before release (HEIC reader, header reader and the decoders inside Chromium: cut, scrambled and lying files, in the real window and in unit tests)
+- [~] Automated hostile-file testing of every decoder before release (the readers we wrote, QOI, TGA, PNM and TIFF, the HEIC reader, the header reader and the decoders inside Chromium: cut, scrambled and lying files, in unit tests in CI on all three systems and in the real window)
 - [ ] Third-party notices for every decoder
 
 ## v1.1 | Comforts and phone photos

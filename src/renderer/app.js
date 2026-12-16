@@ -3,7 +3,7 @@
 // SVG's scripts and outside links never run. File names are untrusted text and go in with textContent.
 const $ = (id) => document.getElementById(id);
 const stage = $('stage');
-const view = { img: null, url: null, width: 0, height: 0, scale: 1, x: 0, y: 0, turn: 0, fitted: true, id: 0 };
+const view = { img: null, url: null, width: 0, height: 0, scale: 1, x: 0, y: 0, turn: 0, fitted: true, id: 0, source: null, page: 0, pages: 0 };
 const MAX_SCALE = 32;
 
 function clear() {
@@ -13,6 +13,11 @@ function clear() {
   Object.assign(view, { img: null, url: null, x: 0, y: 0, turn: 0, fitted: true });
   for (const id of ['facts', 'zoom']) $(id).textContent = '';
   delete document.documentElement.dataset.shown;
+}
+
+/** The buttons that turn the pages of a picture that has several, shown only for one that does. */
+function pageButtons() {
+  for (const id of ['page-previous', 'page-next']) $(id).hidden = !(view.pages > 1);
 }
 
 function where(p) {
@@ -80,7 +85,8 @@ function place(p, element, url, width, height) {
   if (element.tagName === 'IMG') Object.assign(element, { width, height, alt: p.name, draggable: false });
   else { element.setAttribute('role', 'img'); element.setAttribute('aria-label', p.name); }
   stage.append(element);
-  $('facts').textContent = p.format === 'svg' ? p.label : `${p.label}, ${width} × ${height}`;
+  $('facts').textContent = p.format === 'svg' ? p.label : `${p.label}, ${width} × ${height}${view.pages > 1 ? `, page ${view.page + 1} of ${view.pages}` : ''}`;
+  pageButtons();
   draw();
   document.documentElement.dataset.shown = 'picture';
 }
@@ -99,12 +105,75 @@ async function heic(p, id) {
   else place(p, made.element, made.url, made.width, made.height);
 }
 
+// The kinds the window reads itself, plain picture formats, each giving { width, height, rgba, orientation }.
+const READERS = { qoi: (b, o) => window.Qoi.decode(b, o), tga: (b, o) => window.Tga.decode(b, o), pnm: (b, o) => window.Pnm.decode(b, o), tiff: (b, o) => window.Tiff.decode(b, o) };
+
+/** How each way-up number (as a camera or a TIFF gives it) draws the picture: the matrix for the canvas, given the size read. */
+const WAY_UP = {
+  2: (w) => [-1, 0, 0, 1, w, 0], 3: (w, h) => [-1, 0, 0, -1, w, h], 4: (w, h) => [1, 0, 0, -1, 0, h], 5: () => [0, 1, 1, 0, 0, 0],
+  6: (w, h) => [0, 1, -1, 0, h, 0], 7: (w, h) => [0, -1, -1, 0, h, w], 8: (w) => [0, -1, 1, 0, 0, w],
+};
+
+/** A canvas holding the numbers, turned the right way up. */
+function canvasOf({ width, height, rgba, orientation }) {
+  const make = (w, h) => {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const g = c.getContext('2d');
+    if (!g) throw new window.Raster.PictureError('There isn’t enough memory to show this picture.');
+    return [c, g];
+  };
+  const [flat, g] = make(width, height);
+  g.putImageData(new ImageData(rgba, width, height), 0, 0);
+  if (!WAY_UP[orientation]) return flat;
+  const [turned, t] = make(orientation >= 5 ? height : width, orientation >= 5 ? width : height);
+  t.transform(...WAY_UP[orientation](width, height));
+  t.drawImage(flat, 0, 0);
+  flat.width = 0;                     // give its memory back now
+  return turned;
+}
+
+async function raster(p, id, page = 0, known = 0) {
+  let made = null;
+  let wrong = null;
+  let pages = known;
+  try {
+    const got = await READERS[p.format](p.bytes, { maxPixels: p.maxPixels, page });
+    pages = got.pages || 0;
+    made = canvasOf(got);
+  } catch (err) {
+    wrong = err instanceof window.Raster.PictureError ? err.message : `This ${p.label} file is damaged, or uses something Recon Photos can’t read.`;
+  }
+  if (id !== view.id) { if (made) made.width = 0; return; }
+  window.photos.shown(p.id);
+  // A page that can't be read leaves the others still reachable.
+  if (wrong) { problem({ ...p, message: wrong }); Object.assign(view, { source: p, page, pages: known }); pageButtons(); return; }
+  Object.assign(view, { source: p, page, pages });
+  place(p, made, null, made.width, made.height);
+}
+
+/** Show another page of the open picture. The time limit starts again for it. */
+function turnPage(by) {
+  if (!(view.pages > 1) || !view.source) return;
+  const id = ++view.id;
+  const page = (view.page + by + view.pages) % view.pages;
+  const keep = { source: view.source, pages: view.pages };
+  clear();
+  Object.assign(view, keep, { page });
+  $('message').hidden = true;
+  window.photos.working(keep.source.id);
+  raster(keep.source, id, page, keep.pages);
+}
+
 async function picture(p) {
   const id = ++view.id;
   clear();
+  Object.assign(view, { source: null, page: 0, pages: 0 });
+  pageButtons();
   where(p);
   $('message').hidden = true;
   if (p.format === 'heic') { await heic(p, id); return; }
+  if (READERS[p.format]) { await raster(p, id); return; }
   const img = new Image();
   const url = URL.createObjectURL(new Blob([p.bytes], { type: p.mime }));
   let wrong = null;
@@ -130,31 +199,61 @@ function fullScreen(on) {
   draw();
 }
 
+const LOOKS = [['solid', 'Solid'], ['metallic', 'Metallic'], ['glass', 'Glass'], ['crystal', 'Crystal']];
+
+/** The theme picker: one pop-up with the look row and one plain wrapped list of themes, grouped under their names. */
 function setUpLooks(list, saved) {
-  const picker = $('theme');
-  const lookPicker = $('look');
-  const add = (parent, value, label) => parent.append(new Option(label, value));
-  add(picker, 'auto', 'Auto');
-  for (const group of list.groups) {
-    const box = document.createElement('optgroup');
-    box.label = group.label;
-    for (const t of list.themes.filter((x) => x.group === group.id)) add(box, t.id, t.label);
-    picker.append(box);
-  }
+  const button = $('theme-button');
+  const menu = $('theme-menu');
   const known = list.themes.find((t) => t.id === saved.theme || t.aliases.includes(saved.theme));
-  picker.value = known ? known.id : 'auto';
-  lookPicker.value = ['solid', 'metallic', 'glass', 'crystal'].includes(saved.look) ? saved.look : 'solid';
+  const choice = { theme: known ? known.id : 'auto', look: LOOKS.some(([id]) => id === saved.look) ? saved.look : 'solid' };
   const dark = window.matchMedia('(prefers-color-scheme: dark)');
+  const make = (tag, className, text) => { const e = document.createElement(tag); if (className) e.className = className; if (text) e.textContent = text; return e; };
+  const row = (key, className) => { const r = make('div', `seg ${className}`.trim()); r.dataset.key = key; return r; };
+  const pick = (key, value, label, theme) => {
+    const b = make('button'); b.type = 'button'; b.dataset.value = value;
+    if (theme) { const sw = make('span', 'theme-sw'); sw.setAttribute('aria-hidden', 'true'); for (const [k, v] of Object.entries({ desk: theme.swatch.desk, page: theme.swatch.page, accent: theme.swatch.accent })) sw.style.setProperty(`--sw-${k}`, v); b.append(sw); }
+    b.append(make('span', '', label));
+    return b;
+  };
+  const lookRow = row('look', 'looks');
+  for (const [id, label] of LOOKS) lookRow.append(pick('look', id, label));
+  menu.append(make('div', 'pop-label', 'Look'), lookRow);
+  const autoRow = row('theme', 'seg-themes'); autoRow.append(pick('theme', 'auto', 'Auto'));
+  menu.append(make('div', 'pop-label', 'Theme'), autoRow);
+  for (const group of list.groups) {
+    const themes = list.themes.filter((x) => x.group === group.id);
+    const r = row('theme', 'seg-themes');
+    for (const t of themes) r.append(pick('theme', t.id, t.label, t));
+    if (themes.some((t) => t.label.length > 14)) r.style.gridTemplateColumns = '1fr';   // long names get a row each, so none is cut short
+    if (group.id === 'shared') autoRow.append(...r.children); else menu.append(make('div', 'pop-label', group.label), r);
+  }
+  const mark = () => {
+    for (const b of menu.querySelectorAll('.seg button')) { const on = b.dataset.value === choice[b.parentElement.dataset.key]; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); }
+  };
   const apply = () => {
-    const theme = list.themes.find((t) => (picker.value === 'auto' ? t.tone === (dark.matches ? 'dark' : 'light') : t.id === picker.value));
+    const theme = list.themes.find((t) => (choice.theme === 'auto' ? t.tone === (dark.matches ? 'dark' : 'light') : t.id === choice.theme));
     const root = document.documentElement;
     root.dataset.theme = theme.id;
     root.dataset.tone = theme.tone;
-    root.dataset.surface = theme.flat ? 'solid' : lookPicker.value;
+    root.dataset.surface = theme.flat ? 'solid' : choice.look;
+    mark();
   };
-  const changed = () => { apply(); window.photos.saveSettings({ theme: picker.value, look: lookPicker.value }); };
-  picker.addEventListener('change', changed);
-  lookPicker.addEventListener('change', changed);
+  menu.addEventListener('click', (e) => {
+    const b = e.target.closest('.seg button');
+    if (!b) return;
+    choice[b.parentElement.dataset.key] = b.dataset.value;
+    apply();
+    window.photos.saveSettings({ theme: choice.theme, look: choice.look });
+  });
+  const open = (on) => {
+    menu.hidden = !on;
+    button.setAttribute('aria-expanded', String(on));
+    if (on) menu.querySelector('.seg button.active')?.focus();
+  };
+  button.addEventListener('click', () => open(menu.hidden));
+  document.addEventListener('click', (e) => { if (!menu.hidden && !menu.contains(e.target) && e.target !== button) open(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { open(false); button.focus(); } });
   dark.addEventListener('change', apply);
   apply();
 }
@@ -163,6 +262,8 @@ const BUTTONS = {
   open: () => window.photos.open(),
   previous: () => window.photos.step(-1),
   next: () => window.photos.step(1),
+  'page-previous': () => turnPage(-1),
+  'page-next': () => turnPage(1),
   'zoom-out': () => zoom(1 / 1.25),
   'zoom-in': () => zoom(1.25),
   fit,
@@ -194,7 +295,7 @@ function onMenu(command) {
 }
 
 const KEYS = {
-  ArrowLeft: 'previous', ArrowRight: 'next', PageUp: 'previous', PageDown: 'next', '+': 'zoom-in', '=': 'zoom-in', '-': 'zoom-out',
+  '[': 'page-previous', ']': 'page-next', ArrowLeft: 'previous', ArrowRight: 'next', PageUp: 'previous', PageDown: 'next', '+': 'zoom-in', '=': 'zoom-in', '-': 'zoom-out',
   0: 'fit', 1: 'actual', r: 'rotate-right', R: 'rotate-left', f: 'full', F11: 'full',
 };
 document.addEventListener('keydown', (event) => {

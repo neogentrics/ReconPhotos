@@ -17,9 +17,13 @@ const FORMATS = {
   ico: ['Icon (ICO)', 'image/x-icon'], cur: ['Cursor (CUR)', 'image/x-icon'], svg: ['SVG', 'image/svg+xml'],
   // HEIC is put together in the window, with the computer's own HEVC decoder (renderer/heic.js).
   heic: ['HEIC', 'image/heic'],
+  // These are read by the window's own readers (renderer/raster.js and the files beside it), not by Chromium.
+  tiff: ['TIFF', 'image/tiff'], qoi: ['QOI', 'image/qoi'], tga: ['TGA', 'image/x-tga'], pnm: ['PNM', 'image/x-portable-anymap'],
   // Recognised so the message can say what they are. No MIME type: they are not opened.
-  tiff: ['TIFF'], qoi: ['QOI'], psd: ['Photoshop (PSD)'], svgz: ['Compressed SVG'],
+  bigtiff: ['BigTIFF'], pfm: ['PFM (floating-point PNM)'], psd: ['Photoshop (PSD)'], svgz: ['Compressed SVG'],
 };
+
+const { header: tgaHeader } = require('../renderer/tga.js');
 
 const ascii = (b, at, length) => b.toString('latin1', at, at + length);
 
@@ -165,6 +169,66 @@ function jxlContainerSize(b) {
   return {};
 }
 
+function qoi(b) {
+  return b.length >= 14 ? { width: b.readUInt32BE(4), height: b.readUInt32BE(8) } : {};
+}
+
+/** The size at the top of a PNM: in the numbers after the P, or in a PAM's WIDTH and HEIGHT lines. */
+function pnm(b) {
+  const head = b.toString('latin1', 0, Math.min(b.length, 4096));
+  if (b[1] === 0x37) {
+    const end = head.indexOf('ENDHDR');
+    const width = /^WIDTH[ \t]+(\d+)[ \t]*$/m.exec(head.slice(0, end < 0 ? 0 : end));
+    const height = /^HEIGHT[ \t]+(\d+)[ \t]*$/m.exec(head.slice(0, end < 0 ? 0 : end));
+    return width && height ? { width: Number(width[1]), height: Number(height[1]) } : {};
+  }
+  const found = /^P\d(?:\s|#[^\n\r]*[\n\r])+(\d+)(?:\s|#[^\n\r]*[\n\r])+(\d+)(?=\s|#|$)/.exec(head);
+  return found ? { width: Number(found[1]), height: Number(found[2]) } : {};
+}
+
+/** A TGA has no magic number: it counts only when the header is exactly right and the file is as long as it says. */
+function isTga(b) {
+  const h = tgaHeader(b);
+  if (!h || b.length < h.data) return false;
+  const bytes = Math.ceil(h.depth / 8);
+  const body = b.length - h.data;
+  return h.rle ? body >= Math.ceil((h.width * h.height) / 128) * (1 + bytes) : body >= h.width * h.height * bytes;
+}
+
+const tga = (b) => ({ width: tgaHeader(b).width, height: tgaHeader(b).height });
+
+/** A TIFF's pages (every list of fields in the chain but a transparency mask) and the largest page's size. */
+function tiff(b) {
+  if (b.length < 8) return {};
+  const little = b[0] === 0x49;
+  const u16 = (at) => (little ? b.readUInt16LE(at) : b.readUInt16BE(at));
+  const u32 = (at) => (little ? b.readUInt32LE(at) : b.readUInt32BE(at));
+  const seen = new Set();
+  let best = {};
+  let frames = 0;
+  for (let at = u32(4); at && !seen.has(at) && frames <= LIMITS.frames; at = u32(at + 2 + u16(at) * 12)) {
+    seen.add(at);
+    if (at + 2 > b.length) break;
+    const n = u16(at);
+    if (!n || at + 2 + n * 12 + 4 > b.length) break;
+    const one = {};
+    let kind = 0;
+    for (let i = 0; i < n; i += 1) {
+      const e = at + 2 + i * 12;
+      const tag = u16(e);
+      const type = u16(e + 2);
+      const value = type === 3 ? u16(e + 8) : type === 4 ? u32(e + 8) : 0;
+      if (tag === 256) one.width = value;
+      if (tag === 257) one.height = value;
+      if (tag === 254) kind = value;
+    }
+    if (kind & 4) continue;
+    frames += 1;
+    if (one.width > 0 && one.height > 0 && (!best.width || one.width * one.height > best.width * best.height)) best = one;
+  }
+  return { ...best, frames: Math.max(frames, 1) };
+}
+
 /** True when the first thing in the text, after any prologue and comments, is an <svg> element. */
 function isSvg(b) {
   const head = b.subarray(0, 64 * 1024);
@@ -200,13 +264,18 @@ function identify(b) {
     return [null];
   }
   if (ascii(b, 0, 2) === 'BM') return ['bmp', bmp];
-  if (b.length >= 6 && start('00000100')) return ['ico', ico];
-  if (b.length >= 6 && start('00000200')) return ['cur', ico];
-  if (start('49492a00') || start('4d4d002a')) return ['tiff'];
-  if (ascii(b, 0, 4) === 'qoif') return ['qoi'];
+  // An icon says how many pictures it holds. A plain true-colour TGA begins with the same four bytes as a cursor, and says none there.
+  if (b.length >= 6 && start('00000100') && b.readUInt16LE(4) > 0) return ['ico', ico];
+  if (b.length >= 6 && start('00000200') && b.readUInt16LE(4) > 0) return ['cur', ico];
+  if (start('49492a00') || start('4d4d002a')) return ['tiff', tiff];
+  if (start('49492b00') || start('4d4d002b')) return ['bigtiff'];
+  if (ascii(b, 0, 4) === 'qoif') return ['qoi', qoi];
+  if (/^P[1-7][\s#]/.test(ascii(b, 0, 3))) return ['pnm', pnm];
+  if (/^P[fF][\s#]/.test(ascii(b, 0, 3))) return ['pfm'];
   if (ascii(b, 0, 4) === '8BPS') return ['psd'];
   if (start('1f8b')) return ['svgz'];
   if (isSvg(b)) return ['svg'];
+  if (isTga(b)) return ['tga', tga];
   return [null];
 }
 
@@ -214,7 +283,9 @@ function identify(b) {
 function sniff(b) {
   const [format, measure] = identify(b);
   if (!format) return { format: null };
-  const found = measure ? measure(b) : {};
+  // Every offset in a header comes from the file; a read past the end must read as "no size", never as an error.
+  let found = {};
+  try { found = measure ? measure(b) : {}; } catch { found = {}; }
   const [label, mime] = FORMATS[found.format || format];
   return { format, frames: 1, ...found, label, mime, measured: Boolean(measure) };
 }
