@@ -199,7 +199,7 @@ function fullScreen(on) {
   draw();
 }
 
-const LOOKS = [['solid', 'Solid'], ['metallic', 'Metallic'], ['glass', 'Glass'], ['crystal', 'Crystal']];
+const LOOKS = [['solid', 'Solid'], ['metallic', 'Metallic'], ['glass', 'Glass'], ['crystal', 'Crystal'], ['neon', 'Neon Glow'], ['matte', 'Matte'], ['retro', 'Retro CRT'], ['holographic', 'Holographic'], ['carbon', 'Carbon']];
 
 /** The theme picker: one pop-up with the look row and one plain wrapped list of themes, grouped under their names. */
 function setUpLooks(list, saved) {
