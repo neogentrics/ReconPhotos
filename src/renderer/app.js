@@ -199,7 +199,7 @@ function fullScreen(on) {
   draw();
 }
 
-const LOOKS = [['solid', 'Solid'], ['metallic', 'Metallic'], ['glass', 'Glass'], ['crystal', 'Crystal']];
+const LOOKS = [['solid', 'Solid'], ['metallic', 'Metallic'], ['glass', 'Glass'], ['crystal', 'Crystal'], ['neon', 'Neon Glow'], ['matte', 'Matte'], ['retro', 'Retro CRT'], ['holographic', 'Holographic'], ['carbon', 'Carbon']];
 
 /** The theme picker: one pop-up with the look row and one plain wrapped list of themes, grouped under their names. */
 function setUpLooks(list, saved) {
@@ -252,7 +252,7 @@ function setUpLooks(list, saved) {
     if (on) menu.querySelector('.seg button.active')?.focus();
   };
   button.addEventListener('click', () => open(menu.hidden));
-  document.addEventListener('click', (e) => { if (!menu.hidden && !menu.contains(e.target) && e.target !== button) open(false); });
+  document.addEventListener('click', (e) => { if (!menu.hidden && !menu.contains(e.target) && !button.contains(e.target)) open(false); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { open(false); button.focus(); } });
   dark.addEventListener('change', apply);
   apply();

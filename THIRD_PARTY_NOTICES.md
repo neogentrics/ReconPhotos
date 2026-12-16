@@ -8,7 +8,8 @@ Recon Photos is proprietary (see [LICENSE](LICENSE)). It includes open-source co
 |---|---|---|
 | Electron 45 | MIT (read from the package's `LICENSE`) | The window |
 | Chromium and what it carries, inside Electron | Chromium's own notices, which come with Electron as `LICENSES.chromium.html` and must ship with the app. Includes FFmpeg under the LGPL | Decoding the pictures |
-| recon-theme v0.5.0 (Recon Towers' own) | Recon Towers' own, proprietary | The shared looks, copied under `src/renderer/shared/theme/` and locked by `theme.lock` |
+| Toolbar icon shapes from recon-theme v0.6.0, some the same as or adapted from Feather and Lucide | MIT (Feather) and ISC (Lucide); both notices are in [docs/licences/icons.md](docs/licences/icons.md), which ships with the app | The icons on the toolbar |
+| recon-theme v0.6.0 (Recon Towers' own) | Recon Towers' own, proprietary | The shared looks, copied under `src/renderer/shared/theme/` and locked by `theme.lock` |
 | Readers for TIFF, QOI, TGA, PNM and the HEIF container (`src/renderer/tiff.js`, `qoi.js`, `tga.js`, `pnm.js`, `heif.js`) | Recon Towers' own, proprietary. Written for this app from the published format descriptions (TIFF 6.0 and Adobe's Technical Note 2, the QOI specification, the TGA 2.0 specification, the Netpbm format pages); no code was taken from any library. Deflate inside a TIFF is unpacked by the window's own decompressor (Chromium) | Opening those pictures |
 
 ## In the Windows installer and portable file

@@ -251,7 +251,7 @@ test('every look reaches every surface: bar, status bar, card, dialog, theme pop
   const unchanged = [];
   for (const theme of list.themes.filter((x) => !x.flat)) {
     const solid = await read(theme, 'solid');
-    for (const look of ['metallic', 'glass', 'crystal']) {
+    for (const look of ['metallic', 'glass', 'crystal', 'neon', 'matte', 'retro', 'holographic', 'carbon']) {
       const got = await read(theme, look);
       for (const name of Object.keys(surfaces)) {
         if (got[name] === 'missing') unchanged.push(`${theme.id}/${look}: ${name} is not there`);
@@ -262,7 +262,7 @@ test('every look reaches every surface: bar, status bar, card, dialog, theme pop
   // One plain wrapped list: the pop-up may scroll as a whole when the window is short, but nothing inside it is a scroll box of its own
   const nested = await page.evaluate(() => [...document.querySelectorAll('#theme-menu *')].filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowY) || /auto|scroll/.test(getComputedStyle(e).overflowX)).map((e) => e.className || e.tagName));
   assert.deepStrictEqual(nested, [], 'a scroll box inside the theme pop-up');
-  t.diagnostic(`${list.themes.filter((x) => !x.flat).length} themes x 3 looks x ${Object.keys(surfaces).length} surfaces read`);
+  t.diagnostic(`${list.themes.filter((x) => !x.flat).length} themes x 8 looks x ${Object.keys(surfaces).length} surfaces read`);
   assert.deepStrictEqual(unchanged, [], 'surfaces a look left as Solid has them');
   await transparency('reduce');
   const [night] = list.themes.filter((x) => x.id === 'dark');
@@ -499,7 +499,7 @@ test('every theme and look: buttons stand apart from the bar, and their words ca
   const failures = [];
   let measured = 0;
   for (const theme of list.themes) {
-    for (const surface of ['solid', 'metallic', 'glass', 'crystal']) {
+    for (const surface of ['solid', 'metallic', 'glass', 'crystal', 'neon', 'matte', 'retro', 'holographic', 'carbon']) {
       await page.evaluate(([th, s]) => { const r = document.documentElement; r.dataset.theme = th.id; r.dataset.tone = th.tone; r.dataset.surface = th.flat ? 'solid' : s; }, [theme, surface]);
       const buttons = await page.evaluate(() => [...document.querySelectorAll('.toolbar:not(.status) .tb-btn')].map((b) => {
         const r = b.getBoundingClientRect();
