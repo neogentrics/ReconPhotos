@@ -7,6 +7,7 @@
 <title>Recon Photos</title>
 <link rel="stylesheet" href="shared/theme/theme.css">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="shared-core/update-notice/update-notice.css">
 <link rel="stylesheet" href="shared/theme/glass.css">
 <link rel="stylesheet" href="shared/theme/metallic.css">
 <link rel="stylesheet" href="shared/theme/crystal.css">
@@ -36,9 +37,14 @@
 </header>
 <div class="popover theme-menu" id="theme-menu" role="dialog" aria-label="Theme and look" hidden></div>
 <main id="stage">
+  <div class="ask popover" id="ask-updates" role="group" aria-labelledby="ask-text" hidden>
+    <p id="ask-text">May Recon Photos check GitHub for new versions when it starts? Recommended: fixes for picture decoders are security fixes. Nothing about you or your pictures is sent, and nothing is installed by itself.</p>
+    <button type="button" class="tb-btn tb-primary" id="ask-yes">Yes, check</button>
+    <button type="button" class="tb-btn" id="ask-no">No</button>
+  </div>
   <div class="message popover page" id="message">
     <h2 id="message-title">No picture open</h2>
-    <p id="message-text">Press Open, or drop a picture on this window.</p>
+    <p id="message-text" role="status">Press Open, or drop a picture on this window.</p>
     <p id="message-types"></p>
   </div>
 </main>
@@ -57,6 +63,22 @@
   <p>A file is told by what is inside it, not by its name.</p>
   <button type="button" class="tb-btn" id="types-close">Close</button>
 </dialog>
+<dialog id="keys" class="page shortcuts" aria-labelledby="keys-title">
+  <h2 id="keys-title" tabindex="-1" autofocus>Keyboard shortcuts</h2>
+  <dl>
+    <dt>Open a picture</dt><dd>Ctrl+O</dd>
+    <dt>Previous or next picture</dt><dd>Left or Right arrow, Page Up or Page Down</dd>
+    <dt>Previous or next page of a TIFF</dt><dd>[ or ]</dd>
+    <dt>Zoom in or out</dt><dd>+ or −, or the mouse wheel</dd>
+    <dt>Fit to window</dt><dd>0</dd>
+    <dt>Actual size</dt><dd>1</dd>
+    <dt>Rotate right or left</dt><dd>R or Shift+R</dd>
+    <dt>Full screen</dt><dd>F or F11; Esc leaves it</dd>
+    <dt>Supported file types</dt><dd>F1</dd>
+    <dt>This list</dt><dd>?</dd>
+  </dl>
+  <button type="button" class="tb-btn" id="keys-close">Close</button>
+</dialog>
 <script src="raster.js"></script>
 <script src="qoi.js"></script>
 <script src="tga.js"></script>
@@ -64,6 +86,9 @@
 <script src="tiff.js"></script>
 <script src="heif.js"></script>
 <script src="heic.js"></script>
+<script src="update-shim-before.js"></script>
+<script src="shared-core/update-notice/update-notice.js"></script>
+<script src="update-shim-after.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

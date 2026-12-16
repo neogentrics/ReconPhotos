@@ -1,15 +1,17 @@
 'use strict';
 // Recon Photos: the window, reading the files, and the guard over the viewing process. The rules kept here:
-//  - nothing reaches the network (every request but the app's own local files is cancelled, and no name resolves);
+//  - nothing from the window reaches the network (every request but the app's own local files is cancelled, and no name
+//    resolves); the one thing that goes online is the update check in updates.js, and only after the person said yes;
 //  - the page has no Node, is never given a path, and cannot name one: it opens by the Open button, by a file the person
 //    dropped on it, or by stepping to a neighbour;
 //  - a picture that hangs or swells the viewing process ends that process, not the app.
-const { app, BrowserWindow, dialog, ipcMain, Menu, session } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, Menu, session, shell } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { sniff, refusal, LIMITS } = require('./sniff');
 const { pictures, OPENS, NOT_YET, SUPPORTED } = require('./folder');
 const { menuTemplate } = require('./menu');
+const updates = require('./updates');
 
 const PAGE = path.join(__dirname, '..', 'renderer', 'index.html');
 const SHARED = path.join(__dirname, '..', 'renderer', 'shared', 'theme');
@@ -38,10 +40,27 @@ const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
 function readSettings() {
   try { return JSON.parse(fs.readFileSync(settingsFile(), 'utf8')); } catch { return {}; }
 }
-function saveSettings(settings) {
-  const kept = { theme: String(settings?.theme).slice(0, 40), look: String(settings?.look).slice(0, 20) };
+function writeSettings(settings) {
   fs.mkdirSync(path.dirname(settingsFile()), { recursive: true });
-  fs.writeFileSync(settingsFile(), JSON.stringify(kept));
+  fs.writeFileSync(settingsFile(), JSON.stringify(settings));
+}
+function saveSettings(settings) {
+  writeSettings({ ...readSettings(), theme: String(settings?.theme).slice(0, 40), look: String(settings?.look).slice(0, 20) });
+}
+
+let checked = false;          // once per start, unless the person asks from the Help menu
+async function checkForUpdates(asked) {
+  if (!asked && (checked || SMOKE || readSettings().updates !== 'yes')) return;
+  checked = true;
+  const say = (message) => asked && win && dialog.showMessageBox(win, { type: 'info', title: 'Check for Updates', message });
+  try {
+    const version = await updates.check(app.getVersion());
+    if (!win) return;
+    if (version) win.webContents.send('update', { state: 'available', version });
+    else say(`Recon Photos ${app.getVersion()} is the newest version.`);
+  } catch {
+    say('Recon Photos couldn’t reach GitHub to check. Try again later.');
+  }
 }
 
 function stopGuard() {
@@ -188,12 +207,12 @@ function start() {
   session.defaultSession.setPermissionRequestHandler((contents, permission, done) => done(false));
   const version = app.getVersion();
   Menu.setApplicationMenu(Menu.buildFromTemplate(menuTemplate({
-    send: (command) => win?.webContents.send('menu', command),
+    send: (command) => (command === 'check-updates' ? checkForUpdates(true) : win?.webContents.send('menu', command)),
     about: () => win && dialog.showMessageBox(win, {
       type: 'info',
       title: 'About Recon Photos',
       message: `Recon Photos ${version}`,
-      detail: 'A picture viewer that works on your own computer and sends nothing anywhere.\nBy the Recon Towers Dev Department.',
+      detail: `A picture viewer that works on your own computer. It never sends your pictures anywhere.\nBy the Recon Towers Dev Department.${updates.isPortable(process.env, process.platform) ? '\n\nThis is the portable copy. It doesn’t update itself: new versions are on the releases page.' : ''}`,
     }),
     version,
     mac: process.platform === 'darwin',
@@ -201,7 +220,7 @@ function start() {
 
   ipcMain.handle('ready', () => {
     ready = true;
-    const state = { themes: JSON.parse(fs.readFileSync(path.join(SHARED, 'themes.json'), 'utf8')), settings: readSettings(), fullScreen: win.isFullScreen(), types: { opens: OPENS, notYet: NOT_YET }, platform: process.platform };
+    const state = { themes: JSON.parse(fs.readFileSync(path.join(SHARED, 'themes.json'), 'utf8')), settings: readSettings(), fullScreen: win.isFullScreen(), types: { opens: OPENS, notYet: NOT_YET }, platform: process.platform, askUpdates: !SMOKE && !['yes', 'no'].includes(readSettings().updates) };
     setImmediate(() => {
       if (lost) {
         win.webContents.send('problem', { ...lost, index: list.index, count: list.files.length });
@@ -211,6 +230,7 @@ function start() {
         waiting = null;
         open(file);
       } else if (list.index >= 0) show();
+      checkForUpdates(false);
     });
     return state;
   });
@@ -226,6 +246,12 @@ function start() {
   ipcMain.on('working', (event, id) => { if (id === turn && list.files[list.index]) armTimer(path.basename(list.files[list.index])); });
   ipcMain.handle('full-screen', (event, on) => win.setFullScreen(Boolean(on)));
   ipcMain.handle('save-settings', (event, settings) => saveSettings(settings));
+  ipcMain.handle('updates-choice', (event, yes) => {
+    writeSettings({ ...readSettings(), updates: yes === true ? 'yes' : 'no' });
+    return checkForUpdates(false);
+  });
+  // Always this one page: the window cannot name an address.
+  ipcMain.handle('open-releases', () => shell.openExternal(updates.RELEASES_PAGE));
 
   createWindow();
 }
