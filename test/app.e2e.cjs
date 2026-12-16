@@ -207,15 +207,68 @@ test('a large picture is shrunk to fit; a file over the size limit says so', asy
 test('the shared themes, light and dark, are picked and remembered', async (t) => {
   const { app, page } = await launch(t);
   const look = () => page.evaluate(() => [document.documentElement.dataset.tone, getComputedStyle(document.body).backgroundColor]);
-  await page.selectOption('#theme', 'light');
+  const choose = async (theme) => { if (await page.locator('#theme-menu').isHidden()) await page.click('#theme-button'); await page.click(`#theme-menu [data-key="theme"] [data-value="${theme}"]`); };
+  await choose('light');
   const light = await look();
-  await page.selectOption('#theme', 'dark');
+  await choose('dark');
   const dark = await look();
   assert.deepStrictEqual([light[0], dark[0]], ['light', 'dark']);
   assert.notStrictEqual(light[1], dark[1]);
   const user = await app.evaluate(({ app: a }) => a.getPath('userData'));
   await page.waitForTimeout(200);
   assert.strictEqual(JSON.parse(fs.readFileSync(path.join(user, 'settings.json'), 'utf8')).theme, 'dark');
+});
+
+// Owner finding, 12 December: a look has to change every surface, not only the toolbar. Each surface of this app, in each theme,
+// is read from its computed style under Solid and under each other look, and must differ in some way a look can paint
+// (picture, light and shade, fill or edge). The main area, where the picture sits, stays flat on purpose and is not listed.
+test('every look reaches every surface: bar, status bar, card, dialog, theme pop-up and its list', async (t) => {
+  const { page } = await launch(t, path.join(folder, 'a.jpg'));
+  await until(page, 'a.jpg');
+  // A computer may ask for less see-through (the macOS test machines do), and then Glass stays flat on purpose. So the test
+  // says what is asked, the same on every system, and checks both: the looks as drawn, and Glass giving way when asked.
+  const cdp = await page.context().newCDPSession(page);
+  const transparency = async (value) => {
+    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value }, { name: 'prefers-contrast', value: 'no-preference' }, { name: 'forced-colors', value: 'none' }] });
+    assert.ok(await page.evaluate((v) => matchMedia(`(prefers-reduced-transparency: ${v})`).matches, value), 'the preference was not taken');
+  };
+  await transparency('no-preference');
+  await page.click('#theme-button');
+  await page.evaluate(() => { document.getElementById('message').hidden = false; document.getElementById('types').show(); });
+  const surfaces = {
+    'toolbar': '.toolbar:not(.status)', 'status bar': '.toolbar.status', 'empty-state card': '#message',
+    'file types dialog': '#types', 'theme pop-up': '#theme-menu', 'theme list': '#theme-menu .seg-themes', 'chosen theme': '#theme-menu .seg-themes button.active',
+  };
+  const read = (theme, look) => page.evaluate(([th, l, sels]) => {
+    const r = document.documentElement; r.dataset.theme = th.id; r.dataset.tone = th.tone; r.dataset.surface = l;
+    return Object.fromEntries(Object.entries(sels).map(([name, sel]) => {
+      const e = document.querySelector(sel); if (!e) return [name, 'missing'];
+      const c = getComputedStyle(e);
+      return [name, [c.backgroundImage, c.boxShadow, c.backgroundColor, c.borderTopColor].join('|')];
+    }));
+  }, [theme, look, surfaces]);
+  const list = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'shared', 'theme', 'themes.json'), 'utf8'));
+  const unchanged = [];
+  for (const theme of list.themes.filter((x) => !x.flat)) {
+    const solid = await read(theme, 'solid');
+    for (const look of ['metallic', 'glass', 'crystal']) {
+      const got = await read(theme, look);
+      for (const name of Object.keys(surfaces)) {
+        if (got[name] === 'missing') unchanged.push(`${theme.id}/${look}: ${name} is not there`);
+        else if (got[name] === solid[name]) unchanged.push(`${theme.id}/${look}: ${name}`);
+      }
+    }
+  }
+  // One plain wrapped list: the pop-up may scroll as a whole when the window is short, but nothing inside it is a scroll box of its own
+  const nested = await page.evaluate(() => [...document.querySelectorAll('#theme-menu *')].filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowY) || /auto|scroll/.test(getComputedStyle(e).overflowX)).map((e) => e.className || e.tagName));
+  assert.deepStrictEqual(nested, [], 'a scroll box inside the theme pop-up');
+  t.diagnostic(`${list.themes.filter((x) => !x.flat).length} themes x 3 looks x ${Object.keys(surfaces).length} surfaces read`);
+  assert.deepStrictEqual(unchanged, [], 'surfaces a look left as Solid has them');
+  await transparency('reduce');
+  const [night] = list.themes.filter((x) => x.id === 'dark');
+  // The chosen theme is a button: it keeps its sheen, which is not see-through
+  const panes = async (look) => { const got = await read(night, look); delete got['chosen theme']; return got; };
+  assert.deepStrictEqual(await panes('glass'), await panes('solid'), 'with less see-through asked for, the panes stay as Solid has them');
 });
 
 // Asked of the system and of Electron, not of our own settings. Linux: the viewing process is under a seccomp filter.
