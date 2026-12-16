@@ -1,8 +1,8 @@
 # Recon Photos
 
-One safe picture viewer for Windows, macOS and Linux, for every common and new photo type. Offline, no telemetry.
+One safe picture viewer for Windows, macOS and Linux, for every common and new photo type. Works offline, no telemetry; it checks for new versions only if you say it may.
 
-**Status: alpha being built.** Tested automatically on Windows, macOS and Linux. There is a Windows installer and a portable file, but no release yet.
+**Status: alpha.** Downloads for Windows, Linux and macOS are on the [releases page](https://github.com/neogentrics/ReconPhotos/releases). Tested automatically on all three; the Linux and macOS builds have not been used by a person yet.
 
 To run it: `npm ci`, then `npm start`. Tests: `npm test`, and `npm run test:app` (needs a display). The Windows files: `npm run dist:win`.
 

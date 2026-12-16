@@ -19,7 +19,7 @@ function menuTemplate({ send, about, version, mac = false }) {
       ],
     },
     { label: '&Go', submenu: [item('previous', 'Previous Picture', 'Left'), item('next', 'Next Picture', 'Right'), line, item('page-previous', 'Previous Page', '['), item('page-next', 'Next Page', ']')] },
-    { label: '&Help', submenu: [item('types', 'Supported File Types', 'F1'), ...(mac ? [] : [line, aboutItem])] },
+    { label: '&Help', submenu: [item('keys', 'Keyboard Shortcuts', '?'), item('types', 'Supported File Types', 'F1'), line, item('check-updates', 'Check for Updates…'), ...(mac ? [] : [line, aboutItem])] },
   ];
 }
 

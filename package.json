@@ -1,7 +1,7 @@
 {
   "name": "recon-photos",
   "productName": "Recon Photos",
-  "version": "0.1.0-alpha.1",
+  "version": "0.1.0-alpha.2",
   "description": "One safe picture viewer that works on your own computer.",
   "author": "Recon Towers Dev Department <author@neogentrics.com>",
   "license": "SEE LICENSE IN LICENSE",
@@ -58,6 +58,10 @@
       {
         "from": "docs/licences/LGPL-2.1.txt",
         "to": "LGPL-2.1.txt"
+      },
+      {
+        "from": "docs/licences/icons.md",
+        "to": "ICON_NOTICES.md"
       }
     ],
     "electronLanguages": [

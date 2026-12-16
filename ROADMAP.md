@@ -49,10 +49,13 @@ Status: planned
 Goal: The first official release: opens everything on the list safely, on all three systems, and is good enough to use every day. The owner moved the thumbnail strip, info panel and default-viewer offer to v1.1 on 9 December so this comes out sooner.
 
 - [~] Linux and macOS builds (called untested until someone has run them)
-- [ ] The standard Recon update card, with the update question on first start
-- [ ] Help, keyboard shortcuts and screen-reader labels
+- [x] The standard Recon update card, with the update question on first start
+- [~] Help, keyboard shortcuts and screen-reader labels (shortcuts and file types are under Help, every button has a name; not yet tried with a real screen reader)
 - [~] Automated hostile-file testing of every decoder before release (the readers we wrote, QOI, TGA, PNM and TIFF, the HEIC reader, the header reader and the decoders inside Chromium: cut, scrambled and lying files, in unit tests in CI on all three systems and in the real window)
 - [ ] Third-party notices for every decoder
+
+- [x] recon-theme v0.6.0: Neon Glow, Matte, Retro CRT, Holographic and Carbon, and the approved icons
+- [x] A `.sha256` beside the Windows portable file; a portable copy knows it is one and doesn't update itself
 
 ## v1.1 | Comforts and phone photos
 Status: planned

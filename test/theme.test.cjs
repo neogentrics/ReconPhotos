@@ -16,11 +16,11 @@ test('the shared theme is the copy theme.lock describes', async () => {
   assert.deepStrictEqual(verify(ROOT), []);
 });
 
-test('the theme list is taken in at a tag, and it is v0.5.0 or later', () => {
+test('the theme list is taken in at a tag, and it is v0.6.0 or later', () => {
   const lock = JSON.parse(fs.readFileSync(path.join(ROOT, 'theme.lock'), 'utf8'));
   assert.match(lock.tag, /^v\d+\.\d+\.\d+$/);
   const [major, minor] = lock.tag.slice(1).split('.').map(Number);
-  assert.ok(major > 0 || minor >= 5, `theme.lock is at ${lock.tag}`);
+  assert.ok(major > 0 || minor >= 6, `theme.lock is at ${lock.tag}`);
   assert.ok(lock.pieces.theme.files['themes.json'], 'themes.json is copied');
 });
 
@@ -54,7 +54,7 @@ test('no theme id is written in this app’s own code (the picker is drawn from 
 test('buttons.css is linked last, and every button has a class the theme styles', () => {
   const html = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'index.html'), 'utf8');
   const sheets = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((m) => m[1].replace('shared/theme/', ''));
-  assert.deepStrictEqual(sheets, ['theme.css', 'style.css', 'glass.css', 'metallic.css', 'crystal.css', 'neon.css', 'matte.css', 'retro.css', 'holographic.css', 'carbon.css', 'buttons.css']);
+  assert.deepStrictEqual(sheets, ['theme.css', 'style.css', 'shared-core/update-notice/update-notice.css', 'glass.css', 'metallic.css', 'crystal.css', 'neon.css', 'matte.css', 'retro.css', 'holographic.css', 'carbon.css', 'buttons.css']);
   const buttons = [...html.matchAll(/<button\b[^>]*>/g)].map((m) => m[0]);
   assert.ok(buttons.length > 0);
   for (const tag of buttons) assert.match(tag, /class="tb-btn( [\w-]+)*"/, `a button the theme does not style: ${tag}`);
@@ -62,10 +62,11 @@ test('buttons.css is linked last, and every button has a class the theme styles'
   for (const name of ['.tb-btn', '.tb-primary']) assert.ok(css.includes(name), `buttons.css knows ${name}`);
 });
 
-test('every look in the picker has its stylesheet, and Crystal is offered', () => {
+test('every look in the picker has its stylesheet, and the nine shared looks are offered, by their shared names', () => {
   const app = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'app.js'), 'utf8');
   const looks = [...app.match(/const LOOKS = \[(.*?)\];/s)[1].matchAll(/\['(\w+)'/g)].map((m) => m[1]);
   assert.deepStrictEqual(looks, ['solid', 'metallic', 'glass', 'crystal', 'neon', 'matte', 'retro', 'holographic', 'carbon']);
+  for (const name of ['Neon Glow', 'Matte', 'Retro CRT', 'Holographic', 'Carbon']) assert.ok(app.includes(`'${name}'`), name);
   for (const look of looks.filter((l) => l !== 'solid')) {
     assert.ok(fs.readFileSync(path.join(SHARED, `${look}.css`), 'utf8').includes(`data-surface="${look}"`), `${look}.css styles its look`);
   }

@@ -252,7 +252,7 @@ function setUpLooks(list, saved) {
     if (on) menu.querySelector('.seg button.active')?.focus();
   };
   button.addEventListener('click', () => open(menu.hidden));
-  document.addEventListener('click', (e) => { if (!menu.hidden && !menu.contains(e.target) && e.target !== button) open(false); });
+  document.addEventListener('click', (e) => { if (!menu.hidden && !menu.contains(e.target) && !button.contains(e.target)) open(false); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { open(false); button.focus(); } });
   dark.addEventListener('change', apply);
   apply();
@@ -286,11 +286,24 @@ function setUpTypes({ opens, notYet }) {
   $('message-types').textContent = `Opens ${opens.map(([name]) => name.split(',')[0]).join(', ')}.`;
 }
 $('types-close').addEventListener('click', () => $('types').close());
+$('keys-close').addEventListener('click', () => $('keys').close());
+
+// New versions: nothing is checked until the person says yes, and a newer one is only shown, on the suite's one card.
+const notice = window.UpdateNotice.createUpdateNotice({ onDownload: () => window.photos.openReleases() });
+window.photos.onUpdate((status) => notice.update(status));
+for (const [id, yes] of [['ask-yes', true], ['ask-no', false]]) {
+  $(id).addEventListener('click', () => { $('ask-updates').hidden = true; window.photos.updatesChoice(yes); });
+}
 
 /** A menu command: the same as its button. */
 function onMenu(command) {
-  if (command === 'types') { if (!$('types').open) $('types').showModal(); return; }
+  if (command === 'types' || command === 'keys') {
+    $(command === 'types' ? 'keys' : 'types').close();
+    if (!$(command).open) $(command).showModal();
+    return;
+  }
   $('types').close();
+  $('keys').close();
   BUTTONS[command]?.();
 }
 
@@ -300,7 +313,8 @@ const KEYS = {
 };
 document.addEventListener('keydown', (event) => {
   if (event.key === 'F1') { event.preventDefault(); onMenu('types'); return; }
-  if (event.target.tagName === 'SELECT' || $('types').open) return;
+  if (event.target.tagName === 'SELECT' || $('types').open || $('keys').open) return;
+  if (event.key === '?') { event.preventDefault(); onMenu('keys'); return; }
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'o') { event.preventDefault(); BUTTONS.open(); return; }
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   if (event.key === 'Escape' && isFull) { window.photos.fullScreen(false); return; }
@@ -316,7 +330,7 @@ stage.addEventListener('wheel', (event) => {
 
 let from = null;
 stage.addEventListener('pointerdown', (event) => {
-  if (event.button !== 0 || !view.img) return;
+  if (event.button !== 0 || !view.img || event.target.closest('.ask')) return;
   from = { x: event.clientX - view.x, y: event.clientY - view.y };
   stage.setPointerCapture(event.pointerId);
 });
@@ -340,7 +354,8 @@ window.photos.onPicture(picture);
 window.photos.onProblem(problem);
 window.photos.onFullScreen(fullScreen);
 window.photos.onMenu(onMenu);
-window.photos.ready().then(({ themes, settings, fullScreen: on, types, platform: system }) => {
+window.photos.ready().then(({ themes, settings, fullScreen: on, types, platform: system, askUpdates }) => {
+  $('ask-updates').hidden = !askUpdates;
   platform = system;
   setUpTypes(types);
   setUpLooks(themes, settings);
