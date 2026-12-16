@@ -13,7 +13,7 @@ Taken on Linux, with pictures drawn for this page.
 | | |
 |---|---|
 | ![A picture open in the Night theme](docs/screenshots/viewer-dark.png) | ![A picture open in the Paper theme](docs/screenshots/viewer-light.png) |
-| ![The message for a kind it cannot open yet](docs/screenshots/cannot-open.png) | |
+| ![The message for a kind it cannot open yet](docs/screenshots/cannot-open.png) | ![The Crystal look in the Blue theme, with orange buttons](docs/screenshots/crystal-blue.png) |
 
 - [Roadmap](ROADMAP.md): every version and feature
 - [Design note](docs/design-note.md): how it works, formats, licences, safety

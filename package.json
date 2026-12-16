@@ -14,8 +14,9 @@
     "start": "electron .",
     "test": "node --test \"test/*.test.cjs\"",
     "test:app": "node --test --test-timeout=300000 --test-force-exit test/app.e2e.cjs",
-    "theme:check": "node scripts/theme-sync.mjs v0.4.0 --check",
+    "theme:check": "node scripts/theme-sync.mjs v0.5.0 --check",
     "step-zero": "electron scripts/step-zero/probe.cjs",
+    "predist:win": "node scripts/no-winshell.cjs",
     "dist:win": "electron-builder --win --x64 --publish never",
     "dist:linux": "electron-builder --linux deb AppImage --x64 --publish never -c.productName=Recon-Photos",
     "dist:mac": "electron-builder --mac dmg --arm64 --x64 --publish never"
@@ -108,6 +109,36 @@
     },
     "deb": {
       "afterInstall": "build/linux-after-install.sh"
+    }
+  },
+  "overrides": {
+    "tar": "^8.0.2",
+    "@electron/asar": "^4.3.4",
+    "app-builder-lib": {
+      "minimatch": "^11.0.8",
+      "@electron/universal": {
+        "dir-compare": {
+          "minimatch": "^3.0.5"
+        }
+      },
+      "ejs": {
+        "jake": {
+          "filelist": {
+            "minimatch": "^5.0.1"
+          }
+        }
+      },
+      "electron-builder-squirrel-windows": {
+        "electron-winstaller": {
+          "temp": {
+            "rimraf": {
+              "glob": {
+                "minimatch": "^3.1.1"
+              }
+            }
+          }
+        }
+      }
     }
   }
 }
