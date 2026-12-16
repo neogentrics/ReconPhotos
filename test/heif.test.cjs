@@ -24,7 +24,7 @@ test('a picture over the pixel limit is refused', () => {
 });
 
 test('cut and scrambled files only ever fail with a message', () => {
-  for (const name of ['grid.heic', 'single.heic', 'display-p3.heic']) {
+  for (const name of ['grid.heic', 'single.heic', 'display-p3.heic', 'turned.heic', 'swapped-profile.heic']) {
     const whole = load(name);
     const attempt = (bytes) => {
       try { parse(bytes, 1e8); } catch (err) { if (!(err instanceof HeifError)) throw err; }
@@ -39,5 +39,28 @@ test('cut and scrambled files only ever fail with a message', () => {
       }
       attempt(bad);
     }
+  }
+});
+
+test('sizes that claim far too much are refused, whichever box says so', () => {
+  for (const name of ['grid.heic', 'single.heic', 'turned.heic']) {
+    const whole = load(name);
+    const real = parse(whole, 120e6);
+    let refused = 0;
+    for (let at = 0; at + 16 <= whole.length; at += 1) {
+      if (String.fromCharCode(...whole.subarray(at, at + 4)) !== 'ispe') continue;
+      const bad = whole.slice();
+      new DataView(bad.buffer).setUint32(at + 8, 100000);
+      new DataView(bad.buffer).setUint32(at + 12, 100000);
+      // Refused, or a size box the reader does not go by (a grid's size is in its grid record): then nothing changes
+      try {
+        const got = parse(bad, 120e6);
+        assert.deepStrictEqual([got.width, got.height, got.tileWidth, got.tileHeight], [real.width, real.height, real.tileWidth, real.tileHeight], `${name}: ispe at ${at}`);
+      } catch (err) {
+        if (!(err instanceof HeifError)) throw err;
+        refused += 1;
+      }
+    }
+    assert.ok(refused > 0, `${name}: no huge size was refused`);
   }
 });

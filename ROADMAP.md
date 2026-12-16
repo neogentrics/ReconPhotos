@@ -51,7 +51,7 @@ Goal: The first official release: opens everything on the list safely, on all th
 - [~] Linux and macOS builds (called untested until someone has run them)
 - [ ] The standard Recon update card, with the update question on first start
 - [ ] Help, keyboard shortcuts and screen-reader labels
-- [~] Automated hostile-file testing of every decoder before release (done for the readers we wrote, QOI, TGA, PNM and TIFF: made-up hostile files, and every sample file cut short and scrambled thousands of times with a fixed seed, in CI on all three systems, and in the real window; not yet for the HEIC reader or for Chromium's own decoders)
+- [~] Automated hostile-file testing of every decoder before release (the readers we wrote, QOI, TGA, PNM and TIFF, the HEIC reader, the header reader and the decoders inside Chromium: cut, scrambled and lying files, in unit tests in CI on all three systems and in the real window)
 - [ ] Third-party notices for every decoder
 
 ## v1.1 | Comforts and phone photos
