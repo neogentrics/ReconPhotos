@@ -54,7 +54,7 @@ test('no theme id is written in this app’s own code (the picker is drawn from 
 test('buttons.css is linked last, and every button has a class the theme styles', () => {
   const html = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'index.html'), 'utf8');
   const sheets = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((m) => m[1].replace('shared/theme/', ''));
-  assert.deepStrictEqual(sheets, ['theme.css', 'style.css', 'glass.css', 'metallic.css', 'crystal.css', 'buttons.css']);
+  assert.deepStrictEqual(sheets, ['theme.css', 'style.css', 'glass.css', 'metallic.css', 'crystal.css', 'neon.css', 'matte.css', 'retro.css', 'holographic.css', 'carbon.css', 'buttons.css']);
   const buttons = [...html.matchAll(/<button\b[^>]*>/g)].map((m) => m[0]);
   assert.ok(buttons.length > 0);
   for (const tag of buttons) assert.match(tag, /class="tb-btn( [\w-]+)*"/, `a button the theme does not style: ${tag}`);
@@ -65,7 +65,7 @@ test('buttons.css is linked last, and every button has a class the theme styles'
 test('every look in the picker has its stylesheet, and Crystal is offered', () => {
   const app = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'app.js'), 'utf8');
   const looks = [...app.match(/const LOOKS = \[(.*?)\];/s)[1].matchAll(/\['(\w+)'/g)].map((m) => m[1]);
-  assert.deepStrictEqual(looks, ['solid', 'metallic', 'glass', 'crystal']);
+  assert.deepStrictEqual(looks, ['solid', 'metallic', 'glass', 'crystal', 'neon', 'matte', 'retro', 'holographic', 'carbon']);
   for (const look of looks.filter((l) => l !== 'solid')) {
     assert.ok(fs.readFileSync(path.join(SHARED, `${look}.css`), 'utf8').includes(`data-surface="${look}"`), `${look}.css styles its look`);
   }
