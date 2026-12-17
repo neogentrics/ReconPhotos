@@ -103,7 +103,8 @@ Goal: Small changes that never touch the original.
 - [ ] Rotate, crop and resize, saved as a copy
 - [?] Enlarge a picture with a good classic method (Lanczos), no AI: smooth and sharp, but it cannot invent detail that was never there
 - [ ] Convert to JPEG, PNG, WebP or AVIF
-- [ ] Remove location and other private details before sharing
+- [ ] Metadata viewer and editor: see a picture's metadata and change creator, title, copyright and the like, so whoever opens it knows whose file it is (shared recon-core module; Press builds it first, Photos adds the image fields)
+- [ ] Metadata scrubber: remove location, camera, software, dates and other hidden fields, for the files the app opens and exports
 - [ ] Do any of these to many pictures at once
 
 ## v1.6 | Show and share
@@ -234,3 +235,4 @@ Goal: A big build: everything in one app.
 - 2026-12-09: Added v1.7, cut out a background without AI (idea from Rahat, via the owner). Proposed; plans only.
 - 2026-12-09: Upscaling made explicit: classic enlarge in v1.5, model-based enlarge stays in v2.5.
 - 2026-12-09: Owner moved the default-viewer offer, thumbnail strip and info panel from v1.0 to v1.1, so the first official release comes sooner.
+- 2026-12-16: Owner asked for a metadata editor and scrubber in the apps that edit files; added to v1.5 (recorded only, bugs come first).
