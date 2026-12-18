@@ -327,7 +327,7 @@ test('the menu bar is there, and its commands do what the buttons do', async (t)
     visible: BrowserWindow.getAllWindows()[0].isMenuBarVisible(),
   }));
   const mac = process.platform === 'darwin';
-  assert.deepStrictEqual(menu.top, [...(mac ? ['Recon Photos'] : []), 'File', 'View', 'Go', 'Help']);
+  assert.deepStrictEqual(menu.top, [...(mac ? ['RT Photos'] : []), 'File', 'View', 'Go', 'Help']);
   if (!mac) assert.ok(menu.visible);
   await choose(app, 'zoom-in');
   await page.waitForFunction(() => document.getElementById('zoom').textContent === '125%');
@@ -362,7 +362,9 @@ test('Help lists the file types, and About gives the version', async (t) => {
     dialog.showMessageBox = async (win, options) => { done(options.message); return { response: 0 }; };
     Menu.getApplicationMenu().getMenuItemById('about').click();
   }));
-  assert.strictEqual(about, `Recon Photos ${require('../package.json').version}`);
+  assert.strictEqual(about, `RT Photos ${require('../package.json').version}`);
+  // The settings folder is named for the app's name (the tests choose another place for theirs), so this is the new folder's name
+  assert.strictEqual(await app.evaluate(({ app: a }) => a.getName()), 'RT Photos');
 });
 
 // ---- HEIC. The pictures in test/heic/ are four blocks: red, green over blue, white (scripts/make-test-heic.py).
@@ -455,7 +457,7 @@ test('HEIC with this computer’s own decoder', async (t) => {
     assert.deepStrictEqual(await corners(page), { size: '480x400', tag: 'CANVAS', corners: ['red', 'green', 'blue', 'white'] });
     t.diagnostic(`HEIC on ${process.platform}: DECODED by this computer`);
   } else {
-    assert.match(seen.message, /needs an HEVC decoder, and this computer offers Recon Photos none/);
+    assert.match(seen.message, /needs an HEVC decoder, and this computer offers RT Photos none/);
     t.diagnostic(`HEIC on ${process.platform}: NOT decoded, no HEVC decoder here`);
   }
 });
@@ -644,14 +646,14 @@ test('a page that can’t be read says so, and the other pages can still be reac
   await until(page, 'second-page-bad.tif');
   await page.click('#page-next');
   await page.waitForFunction(() => document.documentElement.dataset.shown === 'problem');
-  assert.match(await page.textContent('#message-text'), /JPEG 2000, which Recon Photos can’t open yet/);
+  assert.match(await page.textContent('#message-text'), /JPEG 2000, which RT Photos can’t open yet/);
   assert.strictEqual(await page.isVisible('#page-next'), true);
   await page.click('#page-next');
   await page.waitForFunction(() => document.documentElement.dataset.shown === 'picture' && document.getElementById('facts').textContent.includes('page 3 of 3'));
 });
 
 test('kinds that do not open yet say what they are, and broken ones say they are broken', async (t) => {
-  for (const [file, text] of [['cmyk.tif', /CMYK colours, which Recon Photos can’t open yet/], ['fax-group4.tif', /CCITT fax/], ['bigtiff.tif', /BigTIFF/]]) {
+  for (const [file, text] of [['cmyk.tif', /CMYK colours, which RT Photos can’t open yet/], ['fax-group4.tif', /CCITT fax/], ['bigtiff.tif', /BigTIFF/]]) {
     const { page } = await launch(t, formats(file));
     assert.match((await until(page, file, 'problem')).message, text, file);
   }
@@ -736,7 +738,7 @@ test('after Yes, a newer version is shown on the update card, and Later puts it 
   assert.match(await page.textContent('.rt-update-notice'), /Version 99\.0\.0 is available/);
   await page.click('.rt-update-primary');
   await page.waitForTimeout(300);
-  assert.deepStrictEqual(await app.evaluate(() => global.__opened), ['https://github.com/neogentrics/ReconPhotos/releases']);
+  assert.deepStrictEqual(await app.evaluate(() => global.__opened), ['https://github.com/neogentrics/rt-photos/releases']);
   await page.click('.rt-update-later');
   assert.strictEqual(await page.isVisible('.rt-update-notice'), false);
 });

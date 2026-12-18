@@ -5,8 +5,8 @@
 const http = require('node:http');
 const https = require('node:https');
 
-const RELEASES_PAGE = 'https://github.com/neogentrics/ReconPhotos/releases';
-const FEED = 'https://api.github.com/repos/neogentrics/ReconPhotos/releases?per_page=30';
+const RELEASES_PAGE = 'https://github.com/neogentrics/rt-photos/releases';
+const FEED = 'https://api.github.com/repos/neogentrics/rt-photos/releases?per_page=30';
 
 function parse(v) {
   const m = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/.exec(String(v ?? ''));
@@ -46,7 +46,7 @@ function feedFor(env) {
 
 function getJson(url) {
   return new Promise((done, fail) => {
-    const req = (url.startsWith('https:') ? https : http).get(url, { headers: { 'User-Agent': 'ReconPhotos', Accept: 'application/vnd.github+json' }, timeout: 15000 }, (res) => {
+    const req = (url.startsWith('https:') ? https : http).get(url, { headers: { 'User-Agent': 'RTPhotos', Accept: 'application/vnd.github+json' }, timeout: 15000 }, (res) => {
       if (res.statusCode !== 200) { res.resume(); fail(new Error(`status ${res.statusCode}`)); return; }
       const parts = []; let size = 0;
       res.on('data', (d) => { size += d.length; if (size > 5e6) req.destroy(new Error('too large')); else parts.push(d); });

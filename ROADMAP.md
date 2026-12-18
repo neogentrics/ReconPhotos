@@ -1,4 +1,4 @@
-# Recon Photos roadmap
+# RT Photos roadmap
 
 One safe picture viewer for Windows, macOS and Linux. This file is the master list of every version and feature. The online roadmap page is built from it (`node docs/roadmap-page/build.mjs`), so change this file first.
 
@@ -198,7 +198,7 @@ Goal: A big build: everything in one app.
 - [ ] Share the decoders with ReconOS Photos and other Recon apps
 - [ ] Use the shared spelling and language module for tags
 - [ ] Open pictures inside ZIP and comic archives
-- [ ] "Open in Recon Photos" from the other Recon apps, shown only when Photos is installed (after Photos is at 1.0; a plan only, nothing is built until the owner says)
+- [ ] "Open in RT Photos" from the other Recon apps, shown only when Photos is installed (after Photos is at 1.0; a plan only, nothing is built until the owner says)
 - [ ] Link all the installed Recon apps on first launch, asking once (after 1.0; shared code in recon-core; a plan only)
 - [ ] Leave the small "installed" file the other Recon apps look for (comes with the two items above)
 
@@ -236,3 +236,4 @@ Goal: A big build: everything in one app.
 - 2026-12-09: Upscaling made explicit: classic enlarge in v1.5, model-based enlarge stays in v2.5.
 - 2026-12-09: Owner moved the default-viewer offer, thumbnail strip and info panel from v1.0 to v1.1, so the first official release comes sooner.
 - 2026-12-16: Owner asked for a metadata editor and scrubber in the apps that edit files; added to v1.5 (recorded only, bugs come first).
+- 2026-12-18: Renamed the app to RT Photos, joining RT Calculator and RT Media Player in the RT Essentials family (owner's decision). New product name, install folder, app id and settings folder, so it installs fresh and an old Recon Photos 0.1.0 alpha has to be uninstalled by hand (said on the installer's first page and in the release notes). Repository is now `neogentrics/rt-photos`. recon-core and recon-theme keep their names. Goes out as 0.2.0-alpha.1.

@@ -1,14 +1,14 @@
 {
-  "name": "recon-photos",
-  "productName": "Recon Photos",
-  "version": "0.1.0-alpha.2",
+  "name": "rt-photos",
+  "productName": "RT Photos",
+  "version": "0.2.0-alpha.1",
   "description": "One safe picture viewer that works on your own computer.",
   "author": "Recon Towers Dev Department <author@neogentrics.com>",
   "license": "SEE LICENSE IN LICENSE",
   "private": true,
   "repository": {
     "type": "git",
-    "url": "https://github.com/neogentrics/ReconPhotos.git"
+    "url": "https://github.com/neogentrics/rt-photos.git"
   },
   "scripts": {
     "start": "electron .",
@@ -18,7 +18,7 @@
     "step-zero": "electron scripts/step-zero/probe.cjs",
     "predist:win": "node scripts/no-winshell.cjs",
     "dist:win": "electron-builder --win --x64 --publish never",
-    "dist:linux": "electron-builder --linux deb AppImage --x64 --publish never -c.productName=Recon-Photos",
+    "dist:linux": "electron-builder --linux deb AppImage --x64 --publish never -c.productName=RT-Photos",
     "dist:mac": "electron-builder --mac dmg --arm64 --x64 --publish never"
   },
   "devDependencies": {
@@ -32,8 +32,8 @@
   },
   "homepage": "https://recontowers.com",
   "build": {
-    "appId": "com.recontowers.photos",
-    "productName": "Recon Photos",
+    "appId": "com.recontowers.rtphotos",
+    "productName": "RT Photos",
     "copyright": "Recon Towers",
     "directories": {
       "output": "dist",
@@ -80,12 +80,13 @@
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
       "deleteAppDataOnUninstall": false,
-      "artifactName": "Recon-Photos-Setup-${version}.${ext}",
+      "artifactName": "RT-Photos-Setup-${version}.${ext}",
       "allowElevation": false,
-      "packElevateHelper": false
+      "packElevateHelper": false,
+      "include": "build/installer.nsh"
     },
     "portable": {
-      "artifactName": "Recon-Photos-Portable-${version}.${ext}"
+      "artifactName": "RT-Photos-Portable-${version}.${ext}"
     },
     "linux": {
       "target": [
@@ -93,13 +94,13 @@
         "AppImage"
       ],
       "icon": "build/icon.png",
-      "executableName": "recon-photos",
+      "executableName": "rt-photos",
       "category": "Graphics",
       "synopsis": "One safe picture viewer",
-      "artifactName": "Recon-Photos-${version}-linux-${arch}.${ext}",
+      "artifactName": "RT-Photos-${version}-linux-${arch}.${ext}",
       "desktop": {
         "entry": {
-          "Name": "Recon Photos"
+          "Name": "RT Photos"
         }
       }
     },
@@ -109,7 +110,7 @@
       "category": "public.app-category.photography",
       "identity": null,
       "hardenedRuntime": false,
-      "artifactName": "Recon-Photos-${version}-mac-${arch}.${ext}"
+      "artifactName": "RT-Photos-${version}-mac-${arch}.${ext}"
     },
     "deb": {
       "afterInstall": "build/linux-after-install.sh"

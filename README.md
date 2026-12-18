@@ -1,8 +1,10 @@
-# Recon Photos
+# RT Photos
 
 One safe picture viewer for Windows, macOS and Linux, for every common and new photo type. Works offline, no telemetry; it checks for new versions only if you say it may.
 
-**Status: alpha.** Downloads for Windows, Linux and macOS are on the [releases page](https://github.com/neogentrics/ReconPhotos/releases). Tested automatically on all three; the Linux and macOS builds have not been used by a person yet.
+**Status: alpha.** Downloads for Windows, Linux and macOS are on the [releases page](https://github.com/neogentrics/rt-photos/releases). Tested automatically on all three; the Linux and macOS builds have not been used by a person yet.
+
+RT Photos is part of the RT Essentials family, with RT Calculator and RT Media Player. If you have a 0.1.0 test build of this app, uninstall it before installing this one: it installs in a new folder and does not replace it (the release notes say how).
 
 To run it: `npm ci`, then `npm start`. Tests: `npm test`, and `npm run test:app` (needs a display). The Windows files: `npm run dist:win`.
 

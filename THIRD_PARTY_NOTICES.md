@@ -1,6 +1,6 @@
 # Third-party notices
 
-Recon Photos is proprietary (see [LICENSE](LICENSE)). It includes open-source components, each under its own licence. This list is kept in step with every library that ships, with the licence read from the package itself, or for the installer's parts from each project's own page. **Nothing here is GPL or AGPL.** No HEVC decoder is included.
+RT Photos is proprietary (see [LICENSE](LICENSE)). It includes open-source components, each under its own licence. This list is kept in step with every library that ships, with the licence read from the package itself, or for the installer's parts from each project's own page. **Nothing here is GPL or AGPL.** No HEVC decoder is included.
 
 ## In the app (7 December 2026)
 

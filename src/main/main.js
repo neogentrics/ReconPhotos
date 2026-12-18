@@ -1,5 +1,5 @@
 'use strict';
-// Recon Photos: the window, reading the files, and the guard over the viewing process. The rules kept here:
+// RT Photos: the window, reading the files, and the guard over the viewing process. The rules kept here:
 //  - nothing from the window reaches the network (every request but the app's own local files is cancelled, and no name
 //    resolves); the one thing that goes online is the update check in updates.js, and only after the person said yes;
 //  - the page has no Node, is never given a path, and cannot name one: it opens by the Open button, by a file the person
@@ -57,9 +57,9 @@ async function checkForUpdates(asked) {
     const version = await updates.check(app.getVersion());
     if (!win) return;
     if (version) win.webContents.send('update', { state: 'available', version });
-    else say(`Recon Photos ${app.getVersion()} is the newest version.`);
+    else say(`RT Photos ${app.getVersion()} is the newest version.`);
   } catch {
-    say('Recon Photos couldn’t reach GitHub to check. Try again later.');
+    say('RT Photos couldn’t reach GitHub to check. Try again later.');
   }
 }
 
@@ -113,7 +113,7 @@ async function show() {
     result = { problem: err.code === 'ENOENT' ? 'The file is no longer there.' : err.code === 'EACCES' || err.code === 'EPERM' ? 'You don’t have permission to read this file.' : 'The file can’t be read.' };
   }
   if (mine !== turn || !win) return;
-  win.setTitle(`${name} – Recon Photos`);
+  win.setTitle(`${name} – RT Photos`);
   if (result.problem) {
     win.webContents.send('problem', { ...where, message: result.problem });
     return;
@@ -153,7 +153,7 @@ function createWindow() {
     height: 720,
     minWidth: 420,
     minHeight: 360,
-    title: 'Recon Photos',
+    title: 'RT Photos',
     icon: path.join(__dirname, '..', '..', 'build', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false },
   });
@@ -210,8 +210,8 @@ function start() {
     send: (command) => (command === 'check-updates' ? checkForUpdates(true) : win?.webContents.send('menu', command)),
     about: () => win && dialog.showMessageBox(win, {
       type: 'info',
-      title: 'About Recon Photos',
-      message: `Recon Photos ${version}`,
+      title: 'About RT Photos',
+      message: `RT Photos ${version}`,
       detail: `A picture viewer that works on your own computer. It never sends your pictures anywhere.\nBy the Recon Towers Dev Department.${updates.isPortable(process.env, process.platform) ? '\n\nThis is the portable copy. It doesn’t update itself: new versions are on the releases page.' : ''}`,
     }),
     version,
