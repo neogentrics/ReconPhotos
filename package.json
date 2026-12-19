@@ -82,8 +82,7 @@
       "deleteAppDataOnUninstall": false,
       "artifactName": "RT-Photos-Setup-${version}.${ext}",
       "allowElevation": false,
-      "packElevateHelper": false,
-      "include": "build/installer.nsh"
+      "packElevateHelper": false
     },
     "portable": {
       "artifactName": "RT-Photos-Portable-${version}.${ext}"

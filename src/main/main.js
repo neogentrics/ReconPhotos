@@ -12,6 +12,7 @@ const { sniff, refusal, LIMITS } = require('./sniff');
 const { pictures, OPENS, NOT_YET, SUPPORTED } = require('./folder');
 const { menuTemplate } = require('./menu');
 const updates = require('./updates');
+const migrate = require('./migrate');
 
 const PAGE = path.join(__dirname, '..', 'renderer', 'index.html');
 const SHARED = path.join(__dirname, '..', 'renderer', 'shared', 'theme');
@@ -37,8 +38,9 @@ let watch = null;
 let lost = null;              // what to say once the page is back after the viewing process ended
 
 const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
+const oldData = () => migrate.oldFolder(app.getPath('appData'), app.getPath('userData'));
 function readSettings() {
-  try { return JSON.parse(fs.readFileSync(settingsFile(), 'utf8')); } catch { return {}; }
+  return migrate.readSettings(oldData(), app.getPath('userData'));
 }
 function writeSettings(settings) {
   fs.mkdirSync(path.dirname(settingsFile()), { recursive: true });
@@ -199,6 +201,7 @@ function smoke() {
 }
 
 function start() {
+  migrate.copyOldSettings(oldData(), app.getPath('userData'));
   session.defaultSession.webRequest.onBeforeRequest((details, done) => {
     // file:/// only: a file address with a server name would go out to that server.
     done({ cancel: !/^(file:\/\/\/(?!\/)|blob:|data:|devtools:)/i.test(details.url) });

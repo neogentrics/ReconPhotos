@@ -367,6 +367,24 @@ test('Help lists the file types, and About gives the version', async (t) => {
   assert.strictEqual(await app.evaluate(({ app: a }) => a.getName()), 'RT Photos');
 });
 
+// The settings folder is named after the product, which changed. On the first start the old settings are copied across; the old
+// folder is never touched (a copy of the old app may be installed beside this one).
+test('the first start brings the old settings across and leaves the old folder exactly as it was', async (t) => {
+  const old = fs.mkdtempSync(path.join(tmp, 'old-data-'));
+  fs.writeFileSync(path.join(old, 'settings.json'), JSON.stringify({ theme: 'light', look: 'crystal' }));
+  const before = fs.readFileSync(path.join(old, 'settings.json'));
+  const { app, page } = await launch(t, null, { RPHOTOS_OLD_DATA: old });
+  assert.deepStrictEqual(await page.evaluate(() => [document.documentElement.dataset.theme, document.documentElement.dataset.surface]), ['light', 'crystal']);
+  const user = await app.evaluate(({ app: a }) => a.getPath('userData'));
+  assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(user, 'settings.json'), 'utf8')), { theme: 'light', look: 'crystal' });
+  // a change made in the new app stays in the new folder
+  await page.click('#theme-button');
+  await page.click('#theme-menu [data-key="theme"] [data-value="dark"]');
+  await page.waitForTimeout(300);
+  assert.strictEqual(JSON.parse(fs.readFileSync(path.join(user, 'settings.json'), 'utf8')).theme, 'dark');
+  assert.deepStrictEqual(fs.readFileSync(path.join(old, 'settings.json')), before);
+});
+
 // ---- HEIC. The pictures in test/heic/ are four blocks: red, green over blue, white (scripts/make-test-heic.py).
 const heic = (name) => path.join(__dirname, 'heic', name);
 const BLOCKS = { red: [220, 30, 30], green: [30, 180, 30], blue: [30, 30, 220], white: [240, 240, 240] };
