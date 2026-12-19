@@ -35,8 +35,11 @@ $tag = 'v0.1.0-alpha.1'
 $base = "https://github.com/neogentrics/rt-photos/releases/download/$tag"
 $old = Join-Path $env:RUNNER_TEMP 'Recon-Photos-Setup-0.1.0-alpha.1.exe'
 Invoke-WebRequest "$base/Recon-Photos-Setup-0.1.0-alpha.1.exe" -OutFile $old
-$sums = (Invoke-WebRequest "$base/SHA256SUMS.txt").Content
-$want = ($sums -split "`n" | Where-Object { $_ -match 'Recon-Photos-Setup-0.1.0-alpha.1.exe' } | Select-Object -First 1).Split(' ')[0].Trim().ToLower()
+$sumsFile = Join-Path $env:RUNNER_TEMP 'SHA256SUMS.txt'
+Invoke-WebRequest "$base/SHA256SUMS.txt" -OutFile $sumsFile
+$line = Get-Content $sumsFile | Where-Object { $_ -match 'Recon-Photos-Setup-0.1.0-alpha.1.exe' } | Select-Object -First 1
+if (-not $line) { throw 'the published checksums do not list the 0.1.0-alpha.1 installer' }
+$want = ($line -split '\s+')[0].Trim().ToLower()
 if ((Get-FileHash $old -Algorithm SHA256).Hash.ToLower() -ne $want) { throw 'the downloaded 0.1.0-alpha.1 installer does not match its published checksum' }
 Run $old @('/S')
 $oldExe = Get-ChildItem $programs -Recurse -Filter 'Recon Photos.exe' | Select-Object -First 1

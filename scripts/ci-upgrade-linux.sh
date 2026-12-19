@@ -32,7 +32,7 @@ hash=$(sha256sum "$settings" | cut -d' ' -f1)
 # the update
 sudo apt-get install -y ./dist-legacy/Recon-Photos-*-linux-amd64.deb
 newver=$(dpkg-query -W -f='${Version}' recon-photos)
-expected="${version/-/~}"
+expected=$(echo "$version" | sed "s/-/~/")
 [ "$newver" = "$expected" ] || { echo "recon-photos is $newver, expected $expected"; exit 1; }
 [ "$(dpkg -l | grep -c '^ii  recon-photos ')" = 1 ] || { echo "more than one recon-photos entry"; exit 1; }
 [ ! -e /opt/RT-Photos ] || { echo "an RT-Photos folder appeared: it was not an update in place"; exit 1; }
