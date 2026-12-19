@@ -10,7 +10,6 @@ Goal: Measure before building. Nothing is released.
 
 - [~] Test which formats the app's own engine (Chromium) opens on Windows, macOS and Linux, JPEG XL included (the v0.2 formats open on all three in CI; the full probe has not run on macOS)
 - [~] Test HEIC through the computer's own HEVC decoder on all three systems (a tiled test file decodes in macOS CI; Windows: one bare frame on one PC; none in Windows or Linux CI)
-- [ ] Build the add-on decoders to WebAssembly and measure size and speed
 - [~] Prove the sandbox: a crashing or looping picture cannot take the app down or reach the network (CI, sandbox on, all three systems: looping stopped, a forced crash recovered, nothing sent; no real crashing picture tried yet)
 - [~] Collect test pictures we are allowed to keep, including broken and hostile ones (small ones of our own so far)
 
@@ -62,6 +61,9 @@ Status: planned
 Goal: Make it nicer for every day, and show what modern phones actually save.
 
 - [ ] Offer to be the default viewer for chosen file types (moved from v1.0)
+- [ ] Appear in each system's "Open with" list and open a picture by double-click, with the file types registered by the installers (moved from v1.0 on 19 December; an old install's file types must not be disturbed)
+- [ ] Correct colours from the colour profile for TIFF, and finish it for HEIC (moved from v1.0)
+- [ ] Build the add-on decoders to WebAssembly and measure size and speed (moved from v0.1)
 - [ ] Thumbnail strip for the open folder (moved from v1.0)
 - [ ] Info panel: size, date, camera, settings and location, read on your computer (moved from v1.0)
 - [ ] Ultra HDR photos, in HDR on screens that can
@@ -242,4 +244,4 @@ Goal: A big build: everything in one app.
 - 2026-12-09: Upscaling made explicit: classic enlarge in v1.5, model-based enlarge stays in v2.5.
 - 2026-12-09: Owner moved the default-viewer offer, thumbnail strip and info panel from v1.0 to v1.1, so the first official release comes sooner.
 - 2026-12-16: Owner asked for a metadata editor and scrubber in the apps that edit files; added to v1.5 (recorded only, bugs come first).
-- 2026-12-18: Renamed the app to RT Photos, joining RT Calculator and RT Media Player in the RT Essentials family (owner's decision). New product name, install folder, app id and settings folder, so it installs fresh and an old Recon Photos 0.1.0 alpha has to be uninstalled by hand (said on the installer's first page and in the release notes). Repository is now `neogentrics/rt-photos`. recon-core and recon-theme keep their names. Goes out as 0.2.0-alpha.1. On 19 December the owner changed the plan: nobody is asked to uninstall; an existing Recon Photos install keeps its folder, app id and shortcuts and updates in place, a fresh install uses the RT Photos folder and app id, and both work side by side. Settings are copied to the new folder on first start, never moved. Phasing the old folder out is a separate later item.
+- 2026-12-18: Renamed the app to RT Photos, joining RT Calculator and RT Media Player in the RT Essentials family (owner's decision). New product name, install folder, app id and settings folder, so it installs fresh and an old Recon Photos 0.1.0 alpha has to be uninstalled by hand (said on the installer's first page and in the release notes). Repository is now `neogentrics/rt-photos`. recon-core and recon-theme keep their names. Goes out as 0.2.0-alpha.1. On 19 December the owner changed the plan (and a second build, keeping the old id and names, updates an old install in place; each release carries both): nobody is asked to uninstall; an existing Recon Photos install keeps its folder, app id and shortcuts and updates in place, a fresh install uses the RT Photos folder and app id, and both work side by side. Settings are copied to the new folder on first start, never moved. Phasing the old folder out is a separate later item.

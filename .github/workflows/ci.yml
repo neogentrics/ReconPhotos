@@ -57,12 +57,20 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run dist:win
+      # The second build, for people who already have the old app installed: same id and names, new code (build/legacy.config.cjs)
+      - run: npm run dist:win:legacy
       # Kept before any test of them, so they can be tried even when a test fails. The job still fails then, and
       # release.yml drafts nothing unless every job passed.
       - uses: actions/upload-artifact@v4
         with:
           name: rt-photos-windows
           path: dist/*.exe
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rt-photos-windows-legacy
+          path: dist-legacy/*.exe
           if-no-files-found: error
           retention-days: 14
       # Installed the way a person installs it, then used by the same tests as the app run from source.
@@ -109,19 +117,28 @@ jobs:
             if (Test-Path $link) { throw "the shortcut $link was left behind" }
           }
           if (Test-Path (Join-Path $dir 'RT Photos.exe')) { throw 'the app was left behind' }
+      # A hard gate: the published 0.1.0-alpha.1 installer, then the legacy installer over it (what it proves is in the script)
+      - name: An old install is updated in place, and both builds work side by side
+        shell: pwsh
+        timeout-minutes: 20
+        run: scripts/ci-upgrade-windows.ps1 -Version (node -p "require('./package.json').version")
 
   linux:
     name: Linux package and portable file
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0       # the update test builds the previous version from its own commit
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - run: npm run dist:linux
+      # The second build, for people who already have the old app installed: same package name and folder, new code (build/legacy.config.cjs)
+      - run: npm run dist:linux:legacy
       # Kept before any test of them, as for Windows. Unsigned; nothing here is published.
       - uses: actions/upload-artifact@v4
         with:
@@ -129,6 +146,12 @@ jobs:
           path: |
             dist/*.deb
             dist/*.AppImage
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rt-photos-linux-legacy
+          path: dist-legacy/*.deb
           if-no-files-found: error
           retention-days: 14
       # Installed the way a person installs it. The package sets up Electron's sandbox helper itself (build/linux-after-install.sh),
@@ -153,13 +176,19 @@ jobs:
           test -n "$file" || { ls dist; exit 1; }
           chmod +x "$file"
           APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a "$file" --smoke "$PWD/test/pictures/a.jpg"
+      # A hard gate: the previous version, installed, then updated in place by the legacy package with apt (what it proves is in the script)
+      - name: An old install is updated in place, and both builds work side by side
+        timeout-minutes: 20
+        run: scripts/ci-upgrade-linux.sh "$(node -p "require('./package.json').version")" f1a8d87
 
   mac:
     name: macOS disk image
     runs-on: macos-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0       # the update test builds the previous version from its own commit
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
@@ -169,10 +198,20 @@ jobs:
       - run: npm run dist:mac
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      # The second build, for people who already have the old app installed: same name and bundle id, new code (build/legacy.config.cjs)
+      - run: npm run dist:mac:legacy
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       - uses: actions/upload-artifact@v4
         with:
           name: rt-photos-mac
           path: dist/*.dmg
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rt-photos-mac-legacy
+          path: dist-legacy/*.dmg
           if-no-files-found: error
           retention-days: 14
       # Opened and dragged to Applications the way a person does it, then used by the same tests as the source.
@@ -191,3 +230,9 @@ jobs:
             test -f "$app/Contents/$f" || { echo "$f was not installed"; exit 1; }
           done
           RPHOTOS_APP="$app/Contents/MacOS/RT Photos" npm run test:app
+      # A hard gate: the previous version, installed from its disk image, then replaced by the legacy app (what it proves is in the script)
+      - name: An old install is updated in place, and both builds work side by side
+        timeout-minutes: 25
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: scripts/ci-upgrade-mac.sh "$(node -p "require('./package.json').version")" f1a8d87

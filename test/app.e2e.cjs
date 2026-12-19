@@ -364,7 +364,8 @@ test('Help lists the file types, and About gives the version', async (t) => {
   }));
   assert.strictEqual(about, `RT Photos ${require('../package.json').version}`);
   // The settings folder is named for the app's name (the tests choose another place for theirs), so this is the new folder's name
-  assert.strictEqual(await app.evaluate(({ app: a }) => a.getName()), 'RT Photos');
+  // (the build that updates an old install in place keeps the old name here, on purpose: CI says which it is testing)
+  assert.strictEqual(await app.evaluate(({ app: a }) => a.getName()), process.env.RPHOTOS_EXPECT_NAME || 'RT Photos');
 });
 
 // The settings folder is named after the product, which changed. On the first start the old settings are copied across; the old

@@ -17,9 +17,13 @@
     "theme:check": "node scripts/theme-sync.mjs v0.6.0 --check",
     "step-zero": "electron scripts/step-zero/probe.cjs",
     "predist:win": "node scripts/no-winshell.cjs",
+    "predist:win:legacy": "node scripts/no-winshell.cjs",
     "dist:win": "electron-builder --win --x64 --publish never",
+    "dist:win:legacy": "electron-builder --config build/legacy.config.cjs --win nsis --x64 --publish never",
     "dist:linux": "electron-builder --linux deb AppImage --x64 --publish never -c.productName=RT-Photos",
-    "dist:mac": "electron-builder --mac dmg --arm64 --x64 --publish never"
+    "dist:linux:legacy": "electron-builder --config build/legacy.config.cjs --linux deb --x64 --publish never",
+    "dist:mac": "electron-builder --mac dmg --arm64 --x64 --publish never",
+    "dist:mac:legacy": "electron-builder --config build/legacy.config.cjs --mac dmg --arm64 --x64 --publish never"
   },
   "devDependencies": {
     "electron": "^45.3.3",
@@ -112,7 +116,8 @@
       "artifactName": "RT-Photos-${version}-mac-${arch}.${ext}"
     },
     "deb": {
-      "afterInstall": "build/linux-after-install.sh"
+      "afterInstall": "build/linux-after-install.sh",
+      "packageName": "rt-photos"
     }
   },
   "overrides": {
