@@ -78,10 +78,12 @@ foreach ($f in 'LICENSE.txt', 'THIRD_PARTY_NOTICES.md', 'LICENSES.chromium.html'
 Check $exes[0].FullName 'Recon Photos' 'light' 'crystal'
 if ((Get-FileHash $settings).Hash -ne $settingsHash) { throw 'the settings file changed when the updated app started' }
 $env:RPHOTOS_APP = $exes[0].FullName
+# the tests make their own settings folders; the seeded old one must not leak into them
+$env:RPHOTOS_OLD_DATA = Join-Path $env:RUNNER_TEMP 'no-old-settings'
 $env:RPHOTOS_EXPECT_NAME = 'Recon Photos'
 npm run test:app
 if ($LASTEXITCODE -ne 0) { throw 'the app tests failed on the updated install' }
-Remove-Item Env:RPHOTOS_EXPECT_NAME
+Remove-Item Env:RPHOTOS_EXPECT_NAME, Env:RPHOTOS_OLD_DATA
 Write-Host "updated in place: $dir, entry $key now $($after[0].DisplayVersion)"
 
 # 4. a fresh install of the new build beside it

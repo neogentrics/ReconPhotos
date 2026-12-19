@@ -45,7 +45,8 @@ echo "updated in place: recon-photos $oldver -> $newver"
 export RPHOTOS_APP=/opt/Recon-Photos/recon-photos
 xvfb-run -a node scripts/ci-check-settings.cjs "$picture" "Recon Photos" light crystal
 [ "$(sha256sum "$settings" | cut -d' ' -f1)" = "$hash" ] || { echo "the settings file changed when the updated app started"; exit 1; }
-RPHOTOS_EXPECT_NAME="Recon Photos" xvfb-run -a npm run test:app
+# the tests make their own settings folders; the seeded old one must not leak into them
+RPHOTOS_OLD_DATA="$RUNNER_TEMP/no-old-settings" RPHOTOS_EXPECT_NAME="Recon Photos" xvfb-run -a npm run test:app
 
 # a fresh install of the new build beside it
 sudo apt-get install -y ./dist/RT-Photos-*-linux-amd64.deb
